@@ -639,8 +639,9 @@
         lastSent = { sig, t: Date.now() };
         setStatus('No reply after 25 s — it may or may not have posted. Check on W6RK before resending.', 'err');
       } else {
-        setStatus(navigator.onLine ? `Not sent — browser said: ${e.name}: ${e.message}. Tap Spot it to try again.`
-                                   : 'Not sent — no connection. Tap Spot it to try again.', 'err');
+        setStatus(navigator.onLine
+          ? `Not sent — something blocked it. Ad blockers or privacy tools (uBlock Origin, AdGuard, Brave Shields, Firefox/Floorp tracking protection, Pi-hole) can stop spots from reaching W6RK: turn them off for this page, reload, and try again. (Browser said: ${e.name}: ${e.message})`
+          : 'Not sent — no connection. Tap Spot it to try again.', 'err');
       }
     } finally {
       clearTimeout(timer); posting = false; update();
