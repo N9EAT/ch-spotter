@@ -586,7 +586,7 @@
           headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:d.body, signal:ctl.signal });
         parent.postMessage({ kind:'chspot-result', id:d.id, ok:true }, '*');
       } catch (err) {
-        parent.postMessage({ kind:'chspot-result', id:d.id, ok:false, name:err.name }, '*');
+        parent.postMessage({ kind:'chspot-result', id:d.id, ok:false, name:err.name, msg:String(err.message||err) }, '*');
       } finally { clearTimeout(t); }
     });
   <\/script>`;
@@ -608,7 +608,7 @@
       function onMsg(e){
         if (e.source !== f.contentWindow || !e.data || e.data.kind !== 'chspot-result' || e.data.id !== id) return;
         cleanup();
-        if (e.data.ok) resolve(); else { const er = new Error('post failed'); er.name = e.data.name || 'TypeError'; reject(er); }
+        if (e.data.ok) resolve(); else { const er = new Error(e.data.msg || 'post failed'); er.name = e.data.name || 'TypeError'; reject(er); }
       }
       function cleanup(){ clearTimeout(guard); removeEventListener('message', onMsg); }
       addEventListener('message', onMsg);
@@ -639,7 +639,8 @@
         lastSent = { sig, t: Date.now() };
         setStatus('No reply after 25 s — it may or may not have posted. Check on W6RK before resending.', 'err');
       } else {
-        setStatus('Not sent — no connection. Tap Spot it to try again.', 'err');
+        setStatus(navigator.onLine ? `Not sent — browser said: ${e.name}: ${e.message}. Tap Spot it to try again.`
+                                   : 'Not sent — no connection. Tap Spot it to try again.', 'err');
       }
     } finally {
       clearTimeout(timer); posting = false; update();
