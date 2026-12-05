@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CH Spot">
+<meta name="theme-color" content="#14213d" id="themeColor">
+<title>County Hunter Spotter</title>
+<style>
+  /* Light (default) */
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#d1d5db;
+    --accent:#14213d; --accent2:#fca311; --on-accent:#fff; --on-accent2:#111; --ok:#15803d; --err:#b91c1c; --chip:#eef1f6;
+    --field:#f4f5f7; --hdr:#14213d; --hdrline:#14213d; --hdr-ink:#fff; --hdr-btn:rgba(255,255,255,.12);
+    --frame:none;
+  }
+  /* Dark: used for "Dark", and for "Auto" when the phone is in dark mode */
+  :root[data-theme=dark]{
+    --bg:#000; --card:#0b0c0f; --field:#050607; --ink:#d9dde4; --muted:#7d8592; --line:#1d2027;
+    --accent:#f0a020; --accent2:#f0a020; --on-accent:#111; --on-accent2:#111; --chip:#14161b;
+    --hdr:#000; --hdrline:#1d2027; --hdr-ink:#d9dde4; --hdr-btn:#14161b; --ok:#3fb950; --err:#f85149;
+    --frame:invert(1) hue-rotate(180deg) brightness(.85);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme]){
+      --bg:#000; --card:#0b0c0f; --field:#050607; --ink:#d9dde4; --muted:#7d8592; --line:#1d2027;
+      --accent:#f0a020; --accent2:#f0a020; --on-accent:#111; --on-accent2:#111; --chip:#14161b;
+      --hdr:#000; --hdrline:#1d2027; --hdr-ink:#d9dde4; --hdr-btn:#14161b; --ok:#3fb950; --err:#f85149;
+      --frame:invert(1) hue-rotate(180deg) brightness(.85);
+    }
+  }
+  /* Dark 2: the original navy dark palette */
+  :root[data-theme=dark2]{
+    --bg:#0b0f17; --card:#151b26; --field:#0b0f17; --ink:#e5e7eb; --muted:#9ca3af; --line:#2b3445;
+    --accent:#fca311; --accent2:#fca311; --on-accent:#111; --on-accent2:#111; --chip:#1f2735;
+    --hdr:#14213d; --hdrline:#14213d; --hdr-ink:#fff; --hdr-btn:rgba(255,255,255,.12);
+    --frame:invert(1) hue-rotate(180deg) brightness(.85);
+  }
+  /* Red night mode: dim red on black, preserves night vision */
+  :root[data-theme=red]{
+    --bg:#000; --card:#070000; --field:#000; --ink:#c42a1f; --muted:#7a1a12; --line:#2a0603;
+    --accent:#8f1d14; --accent2:#a8231a; --on-accent:#000; --on-accent2:#000; --chip:#120201;
+    --hdr:#000; --hdrline:#2a0603; --hdr-ink:#c42a1f; --hdr-btn:#120201; --ok:#e0392c; --err:#ff5a3c;
+    --frame:invert(1) grayscale(1) sepia(1) saturate(9) hue-rotate(-35deg) brightness(.55);
+  }
+  /* Green night mode: dim green on black */
+  :root[data-theme=green]{
+    --bg:#000; --card:#000600; --field:#000; --ink:#2fae4a; --muted:#1b6a2c; --line:#062a0f;
+    --accent:#1c7a32; --accent2:#22913b; --on-accent:#000; --on-accent2:#000; --chip:#011204;
+    --hdr:#000; --hdrline:#062a0f; --hdr-ink:#2fae4a; --hdr-btn:#011204; --ok:#3fd162; --err:#d8b62a;
+    --frame:invert(1) grayscale(1) sepia(1) saturate(6) hue-rotate(70deg) brightness(.55);
+  }
+  :root[data-theme=red] input::placeholder{color:#4a0f0a}
+  :root[data-theme=green] input::placeholder{color:#0e4019}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:var(--hdr);border-bottom:1px solid var(--hdrline);color:var(--hdr-ink);
+    padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+  header .ttl{flex:1;min-width:0}
+  header h1{font-size:18px;margin:0;letter-spacing:.3px}
+  header .sub{font-size:12px;opacity:.75;margin-top:2px}
+  header .me, header .th{font:600 14px ui-monospace,Menlo,monospace;background:var(--hdr-btn);
+    border:0;color:var(--hdr-ink);padding:6px 10px;border-radius:8px}
+  header .th{font-size:16px;padding:6px 9px}
+  .themes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .themes button{padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--chip);
+    color:var(--ink);font-weight:700;font-size:15px}
+  .themes button.on{outline:2px solid var(--accent2)}
+  main{padding:12px 12px calc(env(safe-area-inset-bottom) + 110px);max-width:560px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+  label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--muted);margin:0 0 6px}
+  input[type=text]{width:100%;font-size:22px;padding:12px;border:1px solid var(--line);border-radius:10px;
+    background:var(--field);color:var(--ink);font-family:ui-monospace,Menlo,monospace}
+  input[type=text]:focus{outline:2px solid var(--accent2);border-color:transparent}
+  input.bad{outline:2px solid var(--err)}
+  .row{display:flex;gap:8px;align-items:stretch}
+  .row > *{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;
+    padding:8px 12px;font:600 14px ui-monospace,Menlo,monospace;cursor:pointer}
+  .chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .chip small{opacity:.65;font-weight:500}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:8px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--ink);padding:10px;font-weight:700;font-size:15px}
+  .seg button.on{background:var(--accent);color:var(--on-accent)}
+  .nudge{flex:0 0 auto;display:flex;gap:6px}
+  .nudge button{width:52px;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:10px;font-size:18px;font-weight:700}
+  .preview{font:15px ui-monospace,Menlo,monospace;background:var(--chip);border-radius:10px;padding:10px;
+    word-break:break-word;min-height:42px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+    padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);z-index:6}
+  .bar .inner{max-width:560px;margin:0 auto;display:flex;gap:8px}
+  .btn{border:0;border-radius:12px;padding:16px;font-size:18px;font-weight:800;cursor:pointer}
+  .btn.primary{flex:1;background:var(--accent2);color:var(--on-accent2)}
+  .btn.primary:disabled{opacity:.45}
+  .btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line);font-size:15px}
+  .status{font-size:14px;margin-top:8px;min-height:1.2em}
+  .status.ok{color:var(--ok)} .status.err{color:var(--err)}
+  .row.cn .c1{flex:3;min-width:0} .row.cn .c2{flex:2;min-width:0}
+  .row.cn input{font-size:18px;padding:12px 10px}
+  select{width:100%;font-size:18px;padding:12px 30px 12px 10px;border:1px solid var(--line);border-radius:10px;
+    background:var(--field);color:var(--ink);-webkit-appearance:none;appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 52%,calc(100% - 11px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+  select:focus{outline:2px solid var(--accent2);border-color:transparent}
+  .row.cs .st{flex:0 0 30%} .row.cs .co{flex:1;min-width:0}
+  .row.cs + .row.cs{margin-top:8px}
+  .linehdr{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+  .linehdr label{margin:0}
+  .linehdr button{border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;padding:4px}
+  .row.dxr .dxsel{flex:0 0 42%}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  iframe{width:100%;height:340px;border:1px solid var(--line);border-radius:10px;background:#fff;filter:var(--frame)}
+  details summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:14px}
+  .x{float:right;font-size:12px;color:var(--muted);background:none;border:0;text-decoration:underline}
+  dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,420px);background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+
+  /* ---------- iPad / tablet ---------- */
+  @media (min-width: 700px){
+    html,body{font-size:18px}
+    header{padding-left:max(16px, calc((100vw - 760px)/2 + 12px));padding-right:max(16px, calc((100vw - 760px)/2 + 12px))}
+    header h1{font-size:22px} header .sub{font-size:14px}
+    header .me, header .th{font-size:17px;padding:9px 14px}
+    main{max-width:760px;padding:18px 18px calc(env(safe-area-inset-bottom) + 130px)}
+    .card{padding:18px;border-radius:16px;margin-bottom:16px}
+    label{font-size:14px}
+    input[type=text]{font-size:28px;padding:14px 16px}
+    select{font-size:22px;padding:15px 34px 15px 14px}
+    .row.cs .st{flex:0 0 26%}
+    .chip{font-size:17px;padding:11px 16px}
+    .seg button{font-size:18px;padding:13px}
+    .nudge button{width:68px;font-size:24px}
+    .preview{font-size:19px;padding:14px}
+    .bar .inner{max-width:760px}
+    .btn{font-size:21px;padding:19px}
+    .btn.ghost{font-size:18px}
+    iframe{height:460px}
+  }
+  /* Landscape tablet: two columns, spot preview stays in view above the Spot it bar */
+  @media (min-width: 1000px) and (orientation: landscape){
+    header{padding-left:max(16px, calc((100vw - 1180px)/2 + 12px));padding-right:max(16px, calc((100vw - 1180px)/2 + 12px))}
+    main{max-width:1180px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
+    main > .card{margin-bottom:16px}
+    main > .card:nth-child(1){grid-column:1;grid-row:1}
+    main > .card:nth-child(2){grid-column:1;grid-row:2}
+    main > .card:nth-child(3){grid-column:2;grid-row:1 / span 2}
+    main > .card:nth-child(4){grid-column:1 / span 2;grid-row:3}
+    main > .card:nth-child(5){grid-column:1 / span 2;grid-row:4}
+    .bar .inner{max-width:1180px}
+    main{padding-top:12px}
+    main > .card{margin-bottom:12px}
+    .card{padding:14px 18px}
+    input[type=text]{padding:11px 16px}
+    select{padding:12px 34px 12px 14px}
+    .chips{margin-top:6px} .chip{padding:9px 15px}
+    .seg{margin-bottom:6px} .seg button{padding:10px}
+    .btn{padding:15px}
+    .bar .inner .btn.ghost{flex:0 0 220px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><h1>County Hunter Spotter</h1><div class="sub">Post Spots to ch.w6rk.com cluster</div></div>
+  <button class="th" id="thBtn" type="button" aria-label="Color theme">◐</button>
+  <button class="me" id="meBtn" type="button">Set my call</button>
+</header>
+
+<main>
+  <div class="card">
+    <label for="dx">Mobile call</label>
+    <div class="row dxr">
+      <input type="text" id="dx" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="N0CALL">
+      <select id="dxList" class="dxsel" aria-label="Common mobile stations" hidden></select>
+    </div>
+    <div class="chips" id="dxRecent"></div>
+  </div>
+
+  <div class="card">
+    <label for="fq">Frequency (kHz)</label>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-mode="CW" class="on">CW</button>
+      <button type="button" data-mode="SSB">SSB</button>
+      <button type="button" data-mode="DATA">FT8</button>
+    </div>
+    <div class="row">
+      <input type="text" id="fq" inputmode="decimal" autocomplete="off" placeholder="10000">
+      <div class="nudge">
+        <button type="button" data-d="-0.5" aria-label="down 0.5 kHz">−</button>
+        <button type="button" data-d="0.5" aria-label="up 0.5 kHz">+</button>
+      </div>
+    </div>
+    <div class="chips" id="bandChips"></div>
+  </div>
+
+  <div class="card">
+    <label for="st1">County, State</label>
+    <div class="row cs">
+      <select id="st1" class="st" aria-label="State"></select>
+      <select id="co1" class="co" aria-label="County"></select>
+    </div>
+    <div id="lineRow" hidden>
+      <div class="linehdr"><label for="st2">County line — second county</label>
+        <button type="button" id="lineOff">remove</button></div>
+      <div class="row cs">
+        <select id="st2" class="st" aria-label="State of second county"></select>
+        <select id="co2" class="co" aria-label="Second county"></select>
+      </div>
+    </div>
+    <div class="tags">
+      <button type="button" class="chip" id="lineOn">+ County line</button>
+    </div>
+    <input type="hidden" id="cty">
+    <label for="notes" style="margin-top:12px">Notes</label>
+    <input type="text" id="notes" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="(POTA 1234)">
+    <div class="tags">
+      <button type="button" class="chip" data-tag="(POTA ">+ POTA</button>
+      <button type="button" class="chip" data-tag="(KFF ">+ KFF</button>
+      <button type="button" class="chip" data-tag="(note freq)">+ note freq</button>
+      <button type="button" class="chip" data-tag="QRT">+ QRT</button>
+    </div>
+    <div class="chips" id="ctyRecent"></div>
+  </div>
+
+  <div class="card">
+    <label>Spot to send</label>
+    <div class="preview" id="preview">—</div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card">
+    <details id="respBox">
+      <summary>Check on W6RK <small style="font-weight:500">(loads only when opened)</small></summary>
+      <!-- sandbox without allow-scripts: W6RK's ad and analytics scripts can't run -->
+      <iframe name="w6rk" id="w6rk" title="W6RK response"
+        sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
+      <div class="status" id="frameNote"></div>
+      <div class="chips">
+        <button type="button" class="chip" id="showMobile">This mobile's spots</button>
+        <button type="button" class="chip" id="showMine">My spots</button>
+        <button type="button" class="chip" id="showAll">Latest 10</button>
+        <button type="button" class="chip" id="hideFrame">Close</button>
+      </div>
+    </details>
+  </div>
+</main>
+
+<div class="bar"><div class="inner">
+  <button type="button" class="btn ghost" id="nextBtn" title="Keep call &amp; freq, clear county">Next county</button>
+  <button type="button" class="btn primary" id="sendBtn" disabled>Spot it</button>
+</div></div>
+
+<dialog id="meDlg">
+  <form method="dialog">
+    <label for="meIn">Your call (spotter)</label>
+    <input type="text" id="meIn" autocapitalize="characters" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="meOk">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="mgDlg">
+  <form method="dialog">
+    <label>Calls you've added — tap to remove</label>
+    <div class="chips" id="mgList"></div>
+    <div class="row" style="margin-top:12px"><button class="btn primary" value="ok">Done</button></div>
+  </form>
+</dialog>
+
+<dialog id="thDlg">
+  <form method="dialog">
+    <label>Color theme</label>
+    <div class="themes" id="themeBtns">
+      <button value="auto" data-t="auto">Auto</button>
+      <button value="light" data-t="light">Light</button>
+      <button value="dark" data-t="dark">Dark 1</button>
+      <button value="dark2" data-t="dark2" style="background:#151b26;color:#e5e7eb">Dark 2</button>
+      <button value="red" data-t="red" style="color:#c42a1f;background:#000">Red Night</button>
+      <button value="green" data-t="green" style="color:#2fae4a;background:#000">Green Night</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <form method="dialog">
+    <label>Post this spot?</label>
+    <div class="preview" id="confirmTxt"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" value="cancel">Edit</button>
+      <button class="btn primary" value="ok">Post</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const BASE = 'https://ch.w6rk.com/';
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try{ const v = localStorage.getItem('chspot.'+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+    set(k, v){ try{ localStorage.setItem('chspot.'+k, JSON.stringify(v)); }catch(e){} }
+  };
+
+  // Common county-hunter frequencies (kHz); tap to fill, then nudge as needed.
+  const BANDS = {
+    CW:   [['80',3556.5],['40',7056.5],['30',10124.5],['20',14056.5],['17',18091.5],['15',21056.5],['12',24915.5],['10',28056.5]],
+    SSB:  [['80',3901],['40',7188],['20',14336],['17',18136],['15',21336],['12',24936],['10',28336]],
+    DATA: [['80',3573],['40',7074],['30',10136],['20',14074],['17',18100],['15',21074],['10',28074]]
+  };
+
+  let me = store.get('me', '');
+  let mode = store.get('mode', 'CW');
+  let lastSent = null;
+  let posting = false;
+
+  const dx = $('dx'), fq = $('fq'), cty = $('cty'), notes = $('notes');
+
+  // Common mobile stations for the dropdown (shared with everyone who uses this page).
+  const MOBILES = [
+    'KB6UF', 'WY0A', 'AB7NK/K7SEN', 'W0GXQ/N0KV', 'KA9JAC/KB9YVT', 'AB7NK',
+    'K7SEN', 'AI5P', 'K6YEK', 'N9JS', 'K4DQP', 'W4SIG',
+    'W0GXQ', 'N0KV', 'AD4EB', 'NF0N', 'KA9JAC', 'KB9YVT',
+    'N7WLD', 'WA5LIE', 'KE0TT', 'NU0Q', 'WB0TEV', 'K0AP',
+    'K3IMC', 'N8MD', 'W8SP', 'K8II', 'W8OP'
+  ];
+
+  // USA-CA counties by state, from N9EAT's 1.25 m needed-counties list (2/14/2026) + Carson City, NV.
+  const COUNTIES = {"AL":["Alabama","Autauga|Baldwin|Barbour|Bibb|Blount|Bullock|Butler|Calhoun|Chambers|Cherokee|Chilton|Choctaw|Clarke|Clay|Cleburne|Coffee|Colbert|Conecuh|Coosa|Covington|Crenshaw|Cullman|Dale|Dallas|DeKalb|Elmore|Escambia|Etowah|Fayette|Franklin|Geneva|Greene|Hale|Henry|Houston|Jackson|Jefferson|Lamar|Lauderdale|Lawrence|Lee|Limestone|Lowndes|Macon|Madison|Marengo|Marion|Marshall|Mobile|Monroe|Montgomery|Morgan|Perry|Pickens|Pike|Randolph|Russell|Shelby|St. Clair|Sumter|Talladega|Tallapoosa|Tuscaloosa|Walker|Washington|Wilcox|Winston"],"AK":["Alaska","First J. D. S E|Fourth J. D. C|Second J. D. N W|Third J. D. S C"],"AZ":["Arizona","Apache|Cochise|Coconino|Gila|Graham|Greenlee|La Paz|Maricopa|Mohave|Navajo|Pima|Pinal|Santa Cruz|Yavapai|Yuma"],"AR":["Arkansas","Arkansas|Ashley|Baxter|Benton|Boone|Bradley|Calhoun|Carroll|Chicot|Clark|Clay|Cleburne|Cleveland|Columbia|Conway|Craighead|Crawford|Crittenden|Cross|Dallas|Desha|Drew|Faulkner|Franklin|Fulton|Garland|Grant|Greene|Hempstead|Hot Spring|Howard|Independence|Izard|Jackson|Jefferson|Johnson|Lafayette|Lawrence|Lee|Lincoln|Little River|Logan|Lonoke|Madison|Marion|Miller|Mississippi|Monroe|Montgomery|Nevada|Newton|Ouachita|Perry|Phillips|Pike|Poinsett|Polk|Pope|Prairie|Pulaski|Randolph|Saline|Scott|Searcy|Sebastian|Sevier|Sharp|St. Francis|Stone|Union|Van Buren|Washington|White|Woodruff|Yell"],"CA":["California","Alameda|Alpine|Amador|Butte|Calaveras|Colusa|Contra Costa|Del Norte|El Dorado|Fresno|Glenn|Humboldt|Imperial|Inyo|Kern|Kings|Lake|Lassen|Los Angeles|Madera|Marin|Mariposa|Mendocino|Merced|Modoc|Mono|Monterey|Napa|Nevada|Orange|Placer|Plumas|Riverside|Sacramento|San Benito|San Bernardino|San Diego|San Francisco|San Joaquin|San Luis Obispo|San Mateo|Santa Barbara|Santa Clara|Santa Cruz|Shasta|Sierra|Siskiyou|Solano|Sonoma|Stanislaus|Sutter|Tehama|Trinity|Tulare|Tuolumne|Ventura|Yolo|Yuba"],"CO":["Colorado","Adams|Alamosa|Arapahoe|Archuleta|Baca|Bent|Boulder|Broomfield|Chaffee|Cheyenne|Clear Creek|Conejos|Costilla|Crowley|Custer|Delta|Denver|Dolores|Douglas|Eagle|El Paso|Elbert|Fremont|Garfield|Gilpin|Grand|Gunnison|Hinsdale|Huerfano|Jackson|Jefferson|Kiowa|Kit Carson|La Plata|Lake|Larimer|Las Animas|Lincoln|Logan|Mesa|Mineral|Moffat|Montezuma|Montrose|Morgan|Otero|Ouray|Park|Phillips|Pitkin|Prowers|Pueblo|Rio Blanco|Rio Grande|Routt|Saguache|San Juan|San Miguel|Sedgwick|Summit|Teller|Washington|Weld|Yuma"],"CT":["Connecticut","Fairfield|Hartford|Litchfield|Middlesex|New Haven|New London|Tolland|Windham"],"DE":["Delaware","Kent|New Castle|Sussex"],"FL":["Florida","Alachua|Baker|Bay|Bradford|Brevard|Broward|Calhoun|Charlotte|Citrus|Clay|Collier|Columbia|DeSoto|Dixie|Duval|Escambia|Flagler|Franklin|Gadsden|Gilchrist|Glades|Gulf|Hamilton|Hardee|Hendry|Hernando|Highlands|Hillsborough|Holmes|Indian River|Jackson|Jefferson|Lafayette|Lake|Lee|Leon|Levy|Liberty|Madison|Manatee|Marion|Martin|Miami-Dade|Monroe|Nassau|Okaloosa|Okeechobee|Orange|Osceola|Palm Beach|Pasco|Pinellas|Polk|Putnam|Santa Rosa|Sarasota|Seminole|St. Johns|St. Lucie|Sumter|Suwannee|Taylor|Union|Volusia|Wakulla|Walton|Washington"],"GA":["Georgia","Appling|Atkinson|Bacon|Baker|Baldwin|Banks|Barrow|Bartow|Ben Hill|Berrien|Bibb|Bleckley|Brantley|Brooks|Bryan|Bulloch|Burke|Butts|Calhoun|Camden|Candler|Carroll|Catoosa|Charlton|Chatham|Chattahoochee|Chattooga|Cherokee|Clarke|Clay|Clayton|Clinch|Cobb|Coffee|Colquitt|Columbia|Cook|Coweta|Crawford|Crisp|Dade|Dawson|Decatur|DeKalb|Dodge|Dooly|Dougherty|Douglas|Early|Echols|Effingham|Elbert|Emanuel|Evans|Fannin|Fayette|Floyd|Forsyth|Franklin|Fulton|Gilmer|Glascock|Glynn|Gordon|Grady|Greene|Gwinnett|Habersham|Hall|Hancock|Haralson|Harris|Hart|Heard|Henry|Houston|Irwin|Jackson|Jasper|Jeff Davis|Jefferson|Jenkins|Johnson|Jones|Lamar|Lanier|Laurens|Lee|Liberty|Lincoln|Long|Lowndes|Lumpkin|Macon|Madison|Marion|McDuffie|McIntosh|Meriwether|Miller|Mitchell|Monroe|Montgomery|Morgan|Murray|Muscogee|Newton|Oconee|Oglethorpe|Paulding|Peach|Pickens|Pierce|Pike|Polk|Pulaski|Putnam|Quitman|Rabun|Randolph|Richmond|Rockdale|Schley|Screven|Seminole|Spalding|Stephens|Stewart|Sumter|Talbot|Taliaferro|Tattnall|Taylor|Telfair|Terrell|Thomas|Tift|Toombs|Towns|Treutlen|Troup|Turner|Twiggs|Union|Upson|Walker|Walton|Ware|Warren|Washington|Wayne|Webster|Wheeler|White|Whitfield|Wilcox|Wilkes|Wilkinson|Worth"],"HI":["Hawaii","Hawaii|Honolulu|Kalawao|Kauai|Maui"],"ID":["Idaho","Ada|Adams|Bannock|Bear Lake|Benewah|Bingham|Blaine|Boise|Bonner|Bonneville|Boundary|Butte|Camas|Canyon|Caribou|Cassia|Clark|Clearwater|Custer|Elmore|Franklin|Fremont|Gem|Gooding|Idaho|Jefferson|Jerome|Kootenai|Latah|Lemhi|Lewis|Lincoln|Madison|Minidoka|Nez Perce|Oneida|Owyhee|Payette|Power|Shoshone|Teton|Twin Falls|Valley|Washington"],"IL":["Illinois","Adams|Alexander|Bond|Boone|Brown|Bureau|Calhoun|Carroll|Cass|Champaign|Christian|Clark|Clay|Clinton|Coles|Cook|Crawford|Cumberland|De Kalb|De Witt|Douglas|DuPage|Edgar|Edwards|Effingham|Fayette|Ford|Franklin|Fulton|Gallatin|Greene|Grundy|Hamilton|Hancock|Hardin|Henderson|Henry|Iroquois|Jackson|Jasper|Jefferson|Jersey|Jo Daviess|Johnson|Kane|Kankakee|Kendall|Knox|La Salle|Lake|Lawrence|Lee|Livingston|Logan|Macon|Macoupin|Madison|Marion|Marshall|Mason|Massac|McDonough|McHenry|McLean|Menard|Mercer|Monroe|Montgomery|Morgan|Moultrie|Ogle|Peoria|Perry|Piatt|Pike|Pope|Pulaski|Putnam|Randolph|Richland|Rock Island|Saline|Sangamon|Schuyler|Scott|Shelby|St. Clair|Stark|Stephenson|Tazewell|Union|Vermilion|Wabash|Warren|Washington|Wayne|White|Whiteside|Will|Williamson|Winnebago|Woodford"],"IN":["Indiana","Adams|Allen|Bartholomew|Benton|Blackford|Boone|Brown|Carroll|Cass|Clark|Clay|Clinton|Crawford|Daviess|Dearborn|Decatur|DeKalb|Delaware|Dubois|Elkhart|Fayette|Floyd|Fountain|Franklin|Fulton|Gibson|Grant|Greene|Hamilton|Hancock|Harrison|Hendricks|Henry|Howard|Huntington|Jackson|Jasper|Jay|Jefferson|Jennings|Johnson|Knox|Kosciusko|La Porte|LaGrange|Lake|Lawrence|Madison|Marion|Marshall|Martin|Miami|Monroe|Montgomery|Morgan|Newton|Noble|Ohio|Orange|Owen|Parke|Perry|Pike|Porter|Posey|Pulaski|Putnam|Randolph|Ripley|Rush|Scott|Shelby|Spencer|St. Joseph|Starke|Steuben|Sullivan|Switzerland|Tippecanoe|Tipton|Union|Vanderburgh|Vermillion|Vigo|Wabash|Warren|Warrick|Washington|Wayne|Wells|White|Whitley"],"IA":["Iowa","Adair|Adams|Allamakee|Appanoose|Audubon|Benton|Black Hawk|Boone|Bremer|Buchanan|Buena Vista|Butler|Calhoun|Carroll|Cass|Cedar|Cerro Gordo|Cherokee|Chickasaw|Clarke|Clay|Clayton|Clinton|Crawford|Dallas|Davis|Decatur|Delaware|Des Moines|Dickinson|Dubuque|Emmet|Fayette|Floyd|Franklin|Fremont|Greene|Grundy|Guthrie|Hamilton|Hancock|Hardin|Harrison|Henry|Howard|Humboldt|Ida|Iowa|Jackson|Jasper|Jefferson|Johnson|Jones|Keokuk|Kossuth|Lee|Linn|Louisa|Lucas|Lyon|Madison|Mahaska|Marion|Marshall|Mills|Mitchell|Monona|Monroe|Montgomery|Muscatine|O'Brien|Osceola|Page|Palo Alto|Plymouth|Pocahontas|Polk|Pottawattamie|Poweshiek|Ringgold|Sac|Scott|Shelby|Sioux|Story|Tama|Taylor|Union|Van Buren|Wapello|Warren|Washington|Wayne|Webster|Winnebago|Winneshiek|Woodbury|Worth|Wright"],"KS":["Kansas","Allen|Anderson|Atchison|Barber|Barton|Bourbon|Brown|Butler|Chase|Chautauqua|Cherokee|Cheyenne|Clark|Clay|Cloud|Coffey|Comanche|Cowley|Crawford|Decatur|Dickinson|Doniphan|Douglas|Edwards|Elk|Ellis|Ellsworth|Finney|Ford|Franklin|Geary|Gove|Graham|Grant|Gray|Greeley|Greenwood|Hamilton|Harper|Harvey|Haskell|Hodgeman|Jackson|Jefferson|Jewell|Johnson|Kearny|Kingman|Kiowa|Labette|Lane|Leavenworth|Lincoln|Linn|Logan|Lyon|Marion|Marshall|McPherson|Meade|Miami|Mitchell|Montgomery|Morris|Morton|Nemaha|Neosho|Ness|Norton|Osage|Osborne|Ottawa|Pawnee|Phillips|Pottawatomie|Pratt|Rawlins|Reno|Republic|Rice|Riley|Rooks|Rush|Russell|Saline|Scott|Sedgwick|Seward|Shawnee|Sheridan|Sherman|Smith|Stafford|Stanton|Stevens|Sumner|Thomas|Trego|Wabaunsee|Wallace|Washington|Wichita|Wilson|Woodson|Wyandotte"],"KY":["Kentucky","Adair|Allen|Anderson|Ballard|Barren|Bath|Bell|Boone|Bourbon|Boyd|Boyle|Bracken|Breathitt|Breckinridge|Bullitt|Butler|Caldwell|Calloway|Campbell|Carlisle|Carroll|Carter|Casey|Christian|Clark|Clay|Clinton|Crittenden|Cumberland|Daviess|Edmonson|Elliott|Estill|Fayette|Fleming|Floyd|Franklin|Fulton|Gallatin|Garrard|Grant|Graves|Grayson|Green|Greenup|Hancock|Hardin|Harlan|Harrison|Hart|Henderson|Henry|Hickman|Hopkins|Jackson|Jefferson|Jessamine|Johnson|Kenton|Knott|Knox|Larue|Laurel|Lawrence|Lee|Leslie|Letcher|Lewis|Lincoln|Livingston|Logan|Lyon|Madison|Magoffin|Marion|Marshall|Martin|Mason|McCracken|McCreary|McLean|Meade|Menifee|Mercer|Metcalfe|Monroe|Montgomery|Morgan|Muhlenberg|Nelson|Nicholas|Ohio|Oldham|Owen|Owsley|Pendleton|Perry|Pike|Powell|Pulaski|Robertson|Rockcastle|Rowan|Russell|Scott|Shelby|Simpson|Spencer|Taylor|Todd|Trigg|Trimble|Union|Warren|Washington|Wayne|Webster|Whitley|Wolfe|Woodford"],"LA":["Louisiana","Acadia|Allen|Ascension|Assumption|Avoyelles|Beauregard|Bienville|Bossier|Caddo|Calcasieu|Caldwell|Cameron|Catahoula|Claiborne|Concordia|De Soto|East Baton Rouge|East Carroll|East Feliciana|Evangeline|Franklin|Grant|Iberia|Iberville|Jackson|Jefferson|Jefferson Davis|La Salle|Lafayette|Lafourche|Lincoln|Livingston|Madison|Morehouse|Natchitoches|Orleans|Ouachita|Plaquemines|Pointe Coupee|Rapides|Red River|Richland|Sabine|St. Bernard|St. Charles|St. Helena|St. James|St. John the Bts|St. Landry|St. Martin|St. Mary|St. Tammany|Tangipahoa|Tensas|Terrebonne|Union|Vermilion|Vernon|Washington|Webster|West Baton Rouge|West Carroll|West Feliciana|Winn"],"ME":["Maine","Androscoggin|Aroostook|Cumberland|Franklin|Hancock|Kennebec|Knox|Lincoln|Oxford|Penobscot|Piscataquis|Sagadahoc|Somerset|Waldo|Washington|York"],"MD":["Maryland","Allegany|Anne Arundel|Baltimore|Baltimore City|Calvert|Caroline|Carroll|Cecil|Charles|Dorchester|Frederick|Garrett|Harford|Howard|Kent|Montgomery|Prince George's|Queen Annes|Somerset|St. Mary's|Talbot|Washington|Wicomico|Worcester"],"MA":["Massachusetts","Barnstable|Berkshire|Bristol|Dukes|Essex|Franklin|Hampden|Hampshire|Middlesex|Nantucket|Norfolk|Plymouth|Suffolk|Worcester"],"MI":["Michigan","Alcona|Alger|Allegan|Alpena|Antrim|Arenac|Baraga|Barry|Bay|Benzie|Berrien|Branch|Calhoun|Cass|Charlevoix|Cheboygan|Chippewa|Clare|Clinton|Crawford|Delta|Dickinson|Eaton|Emmet|Genesee|Gladwin|Gogebic|Grand Traverse|Gratiot|Hillsdale|Houghton|Huron|Ingham|Ionia|Iosco|Iron|Isabella|Jackson|Kalamazoo|Kalkaska|Kent|Keweenaw|Lake|Lapeer|Leelanau|Lenawee|Livingston|Luce|Mackinac|Macomb|Manistee|Marquette|Mason|Mecosta|Menominee|Midland|Missaukee|Monroe|Montcalm|Montmorency|Muskegon|Newaygo|Oakland|Oceana|Ogemaw|Ontonagon|Osceola|Oscoda|Otsego|Ottawa|Presque Isle|Roscommon|Saginaw|Sanilac|Schoolcraft|Shiawassee|St. Clair|St. Joseph|Tuscola|Van Buren|Washtenaw|Wayne|Wexford"],"MN":["Minnesota","Aitkin|Anoka|Becker|Beltrami|Benton|Big Stone|Blue Earth|Brown|Carlton|Carver|Cass|Chippewa|Chisago|Clay|Clearwater|Cook|Cottonwood|Crow Wing|Dakota|Dodge|Douglas|Faribault|Fillmore|Freeborn|Goodhue|Grant|Hennepin|Houston|Hubbard|Isanti|Itasca|Jackson|Kanabec|Kandiyohi|Kittson|Koochiching|Lac Qui Parle|Lake|Lake of the Woods|Le Sueur|Lincoln|Lyon|Mahnomen|Marshall|Martin|McLeod|Meeker|Mille Lacs|Morrison|Mower|Murray|Nicollet|Nobles|Norman|Olmsted|Otter Tail|Pennington|Pine|Pipestone|Polk|Pope|Ramsey|Red Lake|Redwood|Renville|Rice|Rock|Roseau|Scott|Sherburne|Sibley|St. Louis|Stearns|Steele|Stevens|Swift|Todd|Traverse|Wabasha|Wadena|Waseca|Washington|Watonwan|Wilkin|Winona|Wright|Yellow Medicine"],"MS":["Mississippi","Adams|Alcorn|Amite|Attala|Benton|Bolivar|Calhoun|Carroll|Chickasaw|Choctaw|Claiborne|Clarke|Clay|Coahoma|Copiah|Covington|Desoto|Forrest|Franklin|George|Greene|Grenada|Hancock|Harrison|Hinds|Holmes|Humphreys|Issaquena|Itawamba|Jackson|Jasper|Jefferson|Jefferson Davis|Jones|Kemper|Lafayette|Lamar|Lauderdale|Lawrence|Leake|Lee|Leflore|Lincoln|Lowndes|Madison|Marion|Marshall|Monroe|Montgomery|Neshoba|Newton|Noxubee|Oktibbeha|Panola|Pearl River|Perry|Pike|Pontotoc|Prentiss|Quitman|Rankin|Scott|Sharkey|Simpson|Smith|Stone|Sunflower|Tallahatchie|Tate|Tippah|Tishomingo|Tunica|Union|Walthall|Warren|Washington|Wayne|Webster|Wilkinson|Winston|Yalobusha|Yazoo"],"MO":["Missouri","Adair|Andrew|Atchison|Audrain|Barry|Barton|Bates|Benton|Bollinger|Boone|Buchanan|Butler|Caldwell|Callaway|Camden|Cape Girardeau|Carroll|Carter|Cass|Cedar|Chariton|Christian|Clark|Clay|Clinton|Cole|Cooper|Crawford|Dade|Dallas|Daviess|DeKalb|Dent|Douglas|Dunklin|Franklin|Gasconade|Gentry|Greene|Grundy|Harrison|Henry|Hickory|Holt|Howard|Howell|Iron|Jackson|Jasper|Jefferson|Johnson|Knox|Laclede|Lafayette|Lawrence|Lewis|Lincoln|Linn|Livingston|Macon|Madison|Maries|Marion|McDonald|Mercer|Miller|Mississippi|Moniteau|Monroe|Montgomery|Morgan|New Madrid|Newton|Nodaway|Oregon|Osage|Ozark|Pemiscot|Perry|Pettis|Phelps|Pike|Platte|Polk|Pulaski|Putnam|Ralls|Randolph|Ray|Reynolds|Ripley|Saline|Schuyler|Scotland|Scott|Shannon|Shelby|St. Charles|St. Clair|St. Francois|St. Louis|St. Louis City|Ste. Genevieve|Stoddard|Stone|Sullivan|Taney|Texas|Vernon|Warren|Washington|Wayne|Webster|Worth|Wright"],"MT":["Montana","Beaverhead|Big Horn|Blaine|Broadwater|Carbon|Carter|Cascade|Chouteau|Custer|Daniels|Dawson|Deer Lodge|Fallon|Fergus|Flathead|Gallatin|Garfield|Glacier|Golden Valley|Granite|Hill|Jefferson|Judith Basin|Lake|Lewis and Clark|Liberty|Lincoln|Madison|McCone|Meagher|Mineral|Missoula|Musselshell|Park|Petroleum|Phillips|Pondera|Powder River|Powell|Prairie|Ravalli|Richland|Roosevelt|Rosebud|Sanders|Sheridan|Silver Bow|Stillwater|Sweet Grass|Teton|Toole|Treasure|Valley|Wheatland|Wibaux|Yellowstone"],"NE":["Nebraska","Adams|Antelope|Arthur|Banner|Blaine|Boone|Box Butte|Boyd|Brown|Buffalo|Burt|Butler|Cass|Cedar|Chase|Cherry|Cheyenne|Clay|Colfax|Cuming|Custer|Dakota|Dawes|Dawson|Deuel|Dixon|Dodge|Douglas|Dundy|Fillmore|Franklin|Frontier|Furnas|Gage|Garden|Garfield|Gosper|Grant|Greeley|Hall|Hamilton|Harlan|Hayes|Hitchcock|Holt|Hooker|Howard|Jefferson|Johnson|Kearney|Keith|Keya Paha|Kimball|Knox|Lancaster|Lincoln|Logan|Loup|Madison|McPherson|Merrick|Morrill|Nance|Nemaha|Nuckolls|Otoe|Pawnee|Perkins|Phelps|Pierce|Platte|Polk|Red Willow|Richardson|Rock|Saline|Sarpy|Saunders|Scotts Bluff|Seward|Sheridan|Sherman|Sioux|Stanton|Thayer|Thomas|Thurston|Valley|Washington|Wayne|Webster|Wheeler|York"],"NV":["Nevada","Carson City|Churchill|Clark|Douglas|Elko|Esmeralda|Eureka|Humboldt|Lander|Lincoln|Lyon|Mineral|Nye|Pershing|Storey|Washoe|White Pine"],"NH":["New Hampshire","Belknap|Carroll|Cheshire|Coos|Grafton|Hillsborough|Merrimack|Rockingham|Strafford|Sullivan"],"NJ":["New Jersey","Atlantic|Bergen|Burlington|Camden|Cape May|Cumberland|Essex|Gloucester|Hudson|Hunterdon|Mercer|Middlesex|Monmouth|Morris|Ocean|Passaic|Salem|Somerset|Sussex|Union|Warren"],"NM":["New Mexico","Bernalillo|Catron|Chaves|Cibola|Colfax|Curry|De Baca|Dona Ana|Eddy|Grant|Guadalupe|Harding|Hidalgo|Lea|Lincoln|Los Alamos|Luna|McKinley|Mora|Otero|Quay|Rio Arriba|Roosevelt|San Juan|San Miguel|Sandoval|Santa Fe|Sierra|Socorro|Taos|Torrance|Union|Valencia"],"NY":["New York","Albany|Allegany|Bronx|Broome|Cattaraugus|Cayuga|Chautauqua|Chemung|Chenango|Clinton|Columbia|Cortland|Delaware|Dutchess|Erie|Essex|Franklin|Fulton|Genesee|Greene|Hamilton|Herkimer|Jefferson|Kings|Lewis|Livingston|Madison|Monroe|Montgomery|Nassau|New York|Niagara|Oneida|Onondaga|Ontario|Orange|Orleans|Oswego|Otsego|Putnam|Queens|Rensselaer|Richmond|Rockland|Saratoga|Schenectady|Schoharie|Schuyler|Seneca|St. Lawrence|Steuben|Suffolk|Sullivan|Tioga|Tompkins|Ulster|Warren|Washington|Wayne|Westchester|Wyoming|Yates"],"NC":["North Carolina","Alamance|Alexander|Alleghany|Anson|Ashe|Avery|Beaufort|Bertie|Bladen|Brunswick|Buncombe|Burke|Cabarrus|Caldwell|Camden|Carteret|Caswell|Catawba|Chatham|Cherokee|Chowan|Clay|Cleveland|Columbus|Craven|Cumberland|Currituck|Dare|Davidson|Davie|Duplin|Durham|Edgecombe|Forsyth|Franklin|Gaston|Gates|Graham|Granville|Greene|Guilford|Halifax|Harnett|Haywood|Henderson|Hertford|Hoke|Hyde|Iredell|Jackson|Johnston|Jones|Lee|Lenoir|Lincoln|Macon|Madison|Martin|McDowell|Mecklenburg|Mitchell|Montgomery|Moore|Nash|New Hanover|Northampton|Onslow|Orange|Pamlico|Pasquotank|Pender|Perquimans|Person|Pitt|Polk|Randolph|Richmond|Robeson|Rockingham|Rowan|Rutherford|Sampson|Scotland|Stanly|Stokes|Surry|Swain|Transylvania|Tyrrell|Union|Vance|Wake|Warren|Washington|Watauga|Wayne|Wilkes|Wilson|Yadkin|Yancey"],"ND":["North Dakota","Adams|Barnes|Benson|Billings|Bottineau|Bowman|Burke|Burleigh|Cass|Cavalier|Dickey|Divide|Dunn|Eddy|Emmons|Foster|Golden Valley|Grand Forks|Grant|Griggs|Hettinger|Kidder|LaMoure|Logan|McHenry|McIntosh|McKenzie|McLean|Mercer|Morton|Mountrail|Nelson|Oliver|Pembina|Pierce|Ramsey|Ransom|Renville|Richland|Rolette|Sargent|Sheridan|Sioux|Slope|Stark|Steele|Stutsman|Towner|Traill|Walsh|Ward|Wells|Williams"],"OH":["Ohio","Adams|Allen|Ashland|Ashtabula|Athens|Auglaize|Belmont|Brown|Butler|Carroll|Champaign|Clark|Clermont|Clinton|Columbiana|Coshocton|Crawford|Cuyahoga|Darke|Defiance|Delaware|Erie|Fairfield|Fayette|Franklin|Fulton|Gallia|Geauga|Greene|Guernsey|Hamilton|Hancock|Hardin|Harrison|Henry|Highland|Hocking|Holmes|Huron|Jackson|Jefferson|Knox|Lake|Lawrence|Licking|Logan|Lorain|Lucas|Madison|Mahoning|Marion|Medina|Meigs|Mercer|Miami|Monroe|Montgomery|Morgan|Morrow|Muskingum|Noble|Ottawa|Paulding|Perry|Pickaway|Pike|Portage|Preble|Putnam|Richland|Ross|Sandusky|Scioto|Seneca|Shelby|Stark|Summit|Trumbull|Tuscarawas|Union|Van Wert|Vinton|Warren|Washington|Wayne|Williams|Wood|Wyandot"],"OK":["Oklahoma","Adair|Alfalfa|Atoka|Beaver|Beckham|Blaine|Bryan|Caddo|Canadian|Carter|Cherokee|Choctaw|Cimarron|Cleveland|Coal|Comanche|Cotton|Craig|Creek|Custer|Delaware|Dewey|Ellis|Garfield|Garvin|Grady|Grant|Greer|Harmon|Harper|Haskell|Hughes|Jackson|Jefferson|Johnston|Kay|Kingfisher|Kiowa|Latimer|Le Flore|Lincoln|Logan|Love|Major|Marshall|Mayes|McClain|McCurtain|McIntosh|Murray|Muskogee|Noble|Nowata|Okfuskee|Oklahoma|Okmulgee|Osage|Ottawa|Pawnee|Payne|Pittsburg|Pontotoc|Pottawatomie|Pushmataha|Roger Mills|Rogers|Seminole|Sequoyah|Stephens|Texas|Tillman|Tulsa|Wagoner|Washington|Washita|Woods|Woodward"],"OR":["Oregon","Baker|Benton|Clackamas|Clatsop|Columbia|Coos|Crook|Curry|Deschutes|Douglas|Gilliam|Grant|Harney|Hood River|Jackson|Jefferson|Josephine|Klamath|Lake|Lane|Lincoln|Linn|Malheur|Marion|Morrow|Multnomah|Polk|Sherman|Tillamook|Umatilla|Union|Wallowa|Wasco|Washington|Wheeler|Yamhill"],"PA":["Pennsylvania","Adams|Allegheny|Armstrong|Beaver|Bedford|Berks|Blair|Bradford|Bucks|Butler|Cambria|Cameron|Carbon|Centre|Chester|Clarion|Clearfield|Clinton|Columbia|Crawford|Cumberland|Dauphin|Delaware|Elk|Erie|Fayette|Forest|Franklin|Fulton|Greene|Huntingdon|Indiana|Jefferson|Juniata|Lackawanna|Lancaster|Lawrence|Lebanon|Lehigh|Luzerne|Lycoming|McKean|Mercer|Mifflin|Monroe|Montgomery|Montour|Northampton|Northumberland|Perry|Philadelphia|Pike|Potter|Schuylkill|Snyder|Somerset|Sullivan|Susquehanna|Tioga|Union|Venango|Warren|Washington|Wayne|Westmoreland|Wyoming|York"],"RI":["Rhode Island","Bristol|Kent|Newport|Providence|Washington"],"SC":["South Carolina","Abbeville|Aiken|Allendale|Anderson|Bamberg|Barnwell|Beaufort|Berkeley|Calhoun|Charleston|Cherokee|Chester|Chesterfield|Clarendon|Colleton|Darlington|Dillon|Dorchester|Edgefield|Fairfield|Florence|Georgetown|Greenville|Greenwood|Hampton|Horry|Jasper|Kershaw|Lancaster|Laurens|Lee|Lexington|Marion|Marlboro|McCormick|Newberry|Oconee|Orangeburg|Pickens|Richland|Saluda|Spartanburg|Sumter|Union|Williamsburg|York"],"SD":["South Dakota","Aurora|Beadle|Bennett|Bon Homme|Brookings|Brown|Brule|Buffalo|Butte|Campbell|Charles Mix|Clark|Clay|Codington|Corson|Custer|Davison|Day|Deuel|Dewey|Douglas|Edmunds|Fall River|Faulk|Grant|Gregory|Haakon|Hamlin|Hand|Hanson|Harding|Hughes|Hutchinson|Hyde|Jackson|Jerauld|Jones|Kingsbury|Lake|Lawrence|Lincoln|Lyman|Marshall|McCook|McPherson|Meade|Mellette|Miner|Minnehaha|Moody|Oglala Lakota|Pennington|Perkins|Potter|Roberts|Sanborn|Spink|Stanley|Sully|Todd|Tripp|Turner|Union|Walworth|Yankton|Ziebach"],"TN":["Tennessee","Anderson|Bedford|Benton|Bledsoe|Blount|Bradley|Campbell|Cannon|Carroll|Carter|Cheatham|Chester|Claiborne|Clay|Cocke|Coffee|Crockett|Cumberland|Davidson|Decatur|DeKalb|Dickson|Dyer|Fayette|Fentress|Franklin|Gibson|Giles|Grainger|Greene|Grundy|Hamblen|Hamilton|Hancock|Hardeman|Hardin|Hawkins|Haywood|Henderson|Henry|Hickman|Houston|Humphreys|Jackson|Jefferson|Johnson|Knox|Lake|Lauderdale|Lawrence|Lewis|Lincoln|Loudon|Macon|Madison|Marion|Marshall|Maury|McMinn|McNairy|Meigs|Monroe|Montgomery|Moore|Morgan|Obion|Overton|Perry|Pickett|Polk|Putnam|Rhea|Roane|Robertson|Rutherford|Scott|Sequatchie|Sevier|Shelby|Smith|Stewart|Sullivan|Sumner|Tipton|Trousdale|Unicoi|Union|Van Buren|Warren|Washington|Wayne|Weakley|White|Williamson|Wilson"],"TX":["Texas","Anderson|Andrews|Angelina|Aransas|Archer|Armstrong|Atascosa|Austin|Bailey|Bandera|Bastrop|Baylor|Bee|Bell|Bexar|Blanco|Borden|Bosque|Bowie|Brazoria|Brazos|Brewster|Briscoe|Brooks|Brown|Burleson|Burnet|Caldwell|Calhoun|Callahan|Cameron|Camp|Carson|Cass|Castro|Chambers|Cherokee|Childress|Clay|Cochran|Coke|Coleman|Collin|Collingsworth|Colorado|Comal|Comanche|Concho|Cooke|Coryell|Cottle|Crane|Crockett|Crosby|Culberson|Dallam|Dallas|Dawson|Deaf Smith|Delta|Denton|DeWitt|Dickens|Dimmit|Donley|Duval|Eastland|Ector|Edwards|El Paso|Ellis|Erath|Falls|Fannin|Fayette|Fisher|Floyd|Foard|Fort Bend|Franklin|Freestone|Frio|Gaines|Galveston|Garza|Gillespie|Glasscock|Goliad|Gonzales|Gray|Grayson|Gregg|Grimes|Guadalupe|Hale|Hall|Hamilton|Hansford|Hardeman|Hardin|Harris|Harrison|Hartley|Haskell|Hays|Hemphill|Henderson|Hidalgo|Hill|Hockley|Hood|Hopkins|Houston|Howard|Hudspeth|Hunt|Hutchinson|Irion|Jack|Jackson|Jasper|Jeff Davis|Jefferson|Jim Hogg|Jim Wells|Johnson|Jones|Karnes|Kaufman|Kendall|Kenedy|Kent|Kerr|Kimble|King|Kinney|Kleberg|Knox|La Salle|Lamar|Lamb|Lampasas|Lavaca|Lee|Leon|Liberty|Limestone|Lipscomb|Live Oak|Llano|Loving|Lubbock|Lynn|Madison|Marion|Martin|Mason|Matagorda|Maverick|McCulloch|McLennan|McMullen|Medina|Menard|Midland|Milam|Mills|Mitchell|Montague|Montgomery|Moore|Morris|Motley|Nacogdoches|Navarro|Newton|Nolan|Nueces|Ochiltree|Oldham|Orange|Palo Pinto|Panola|Parker|Parmer|Pecos|Polk|Potter|Presidio|Rains|Randall|Reagan|Real|Red River|Reeves|Refugio|Roberts|Robertson|Rockwall|Runnels|Rusk|Sabine|San Augustine|San Jacinto|San Patricio|San Saba|Schleicher|Scurry|Shackelford|Shelby|Sherman|Smith|Somervell|Starr|Stephens|Sterling|Stonewall|Sutton|Swisher|Tarrant|Taylor|Terrell|Terry|Throckmorton|Titus|Tom Green|Travis|Trinity|Tyler|Upshur|Upton|Uvalde|Val Verde|Van Zandt|Victoria|Walker|Waller|Ward|Washington|Webb|Wharton|Wheeler|Wichita|Wilbarger|Willacy|Williamson|Wilson|Winkler|Wise|Wood|Yoakum|Young|Zapata|Zavala"],"UT":["Utah","Beaver|Box Elder|Cache|Carbon|Daggett|Davis|Duchesne|Emery|Garfield|Grand|Iron|Juab|Kane|Millard|Morgan|Piute|Rich|Salt Lake|San Juan|Sanpete|Sevier|Summit|Tooele|Uintah|Utah|Wasatch|Washington|Wayne|Weber"],"VT":["Vermont","Addison|Bennington|Caledonia|Chittenden|Essex|Franklin|Grand Isle|Lamoille|Orange|Orleans|Rutland|Washington|Windham|Windsor"],"VA":["Virginia","Accomack|Albemarle|Alleghany|Amelia|Amherst|Appomattox|Arlington|Augusta|Bath|Bedford|Bland|Botetourt|Brunswick|Buchanan|Buckingham|Campbell|Caroline|Carroll|Charles City|Charlotte|Chesterfield|Clarke|Craig|Culpeper|Cumberland|Dickenson|Dinwiddie|Essex|Fairfax|Fauquier|Floyd|Fluvanna|Franklin|Frederick|Giles|Gloucester|Goochland|Grayson|Greene|Greensville|Halifax|Hanover|Henrico|Henry|Highland|Isle of Wight|James City|King and Queen|King George|King William|Lancaster|Lee|Loudoun|Louisa|Lunenburg|Madison|Mathews|Mecklenburg|Middlesex|Montgomery|Nelson|New Kent|Northampton|Northumberland|Nottoway|Orange|Page|Patrick|Pittsylvania|Powhatan|Prince Edward|Prince George|Prince William|Pulaski|Rappahannock|Richmond|Roanoke|Rockbridge|Rockingham|Russell|Scott|Shenandoah|Smyth|Southampton|Spotsylvania|Stafford|Surry|Sussex|Tazewell|Warren|Washington|Westmoreland|Wise|Wythe|York"],"WA":["Washington","Adams|Asotin|Benton|Chelan|Clallam|Clark|Columbia|Cowlitz|Douglas|Ferry|Franklin|Garfield|Grant|Grays Harbor|Island|Jefferson|King|Kitsap|Kittitas|Klickitat|Lewis|Lincoln|Mason|Okanogan|Pacific|Pend Oreille|Pierce|San Juan|Skagit|Skamania|Snohomish|Spokane|Stevens|Thurston|Wahkiakum|Walla Walla|Whatcom|Whitman|Yakima"],"WV":["West Virginia","Barbour|Berkeley|Boone|Braxton|Brooke|Cabell|Calhoun|Clay|Doddridge|Fayette|Gilmer|Grant|Greenbrier|Hampshire|Hancock|Hardy|Harrison|Jackson|Jefferson|Kanawha|Lewis|Lincoln|Logan|Marion|Marshall|Mason|McDowell|Mercer|Mineral|Mingo|Monongalia|Monroe|Morgan|Nicholas|Ohio|Pendleton|Pleasants|Pocahontas|Preston|Putnam|Raleigh|Randolph|Ritchie|Roane|Summers|Taylor|Tucker|Tyler|Upshur|Wayne|Webster|Wetzel|Wirt|Wood|Wyoming"],"WI":["Wisconsin","Adams|Ashland|Barron|Bayfield|Brown|Buffalo|Burnett|Calumet|Chippewa|Clark|Columbia|Crawford|Dane|Dodge|Door|Douglas|Dunn|Eau Claire|Florence|Fond du Lac|Forest|Grant|Green|Green Lake|Iowa|Iron|Jackson|Jefferson|Juneau|Kenosha|Kewaunee|La Crosse|Lafayette|Langlade|Lincoln|Manitowoc|Marathon|Marinette|Marquette|Menominee|Milwaukee|Monroe|Oconto|Oneida|Outagamie|Ozaukee|Pepin|Pierce|Polk|Portage|Price|Racine|Richland|Rock|Rusk|Sauk|Sawyer|Shawano|Sheboygan|St. Croix|Taylor|Trempealeau|Vernon|Vilas|Walworth|Washburn|Washington|Waukesha|Waupaca|Waushara|Winnebago|Wood"],"WY":["Wyoming","Albany|Big Horn|Campbell|Carbon|Converse|Crook|Fremont|Goshen|Hot Springs|Johnson|Laramie|Lincoln|Natrona|Niobrara|Park|Platte|Sheridan|Sublette|Sweetwater|Teton|Uinta|Washakie|Weston"]};
+  const ST_CODES = Object.keys(COUNTIES).sort((a, b) => COUNTIES[a][0].localeCompare(COUNTIES[b][0]));
+  const countiesOf = st => st && COUNTIES[st] ? COUNTIES[st][1].split('|') : [];
+
+  function fillStates(sel){
+    sel.innerHTML = '<option value="">State</option>' +
+      ST_CODES.map(c => `<option value="${c}">${c} – ${COUNTIES[c][0]}</option>`).join('');
+  }
+  function fillCounties(sel, st, keep){
+    const list = countiesOf(st);
+    sel.innerHTML = '<option value="">' + (st ? 'County' : '← pick state') + '</option>' +
+      list.map(n => `<option>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
+    sel.disabled = !st;
+    if (keep && list.includes(keep)) sel.value = keep;
+  }
+  // Build "County, ST" text. Lines: same state "A/B, ST"; two states "A, ST/B, ST2".
+  function composeCty(){
+    const s1 = $('st1').value, c1 = $('co1').value;
+    if (!s1 || !c1) return '';
+    const lineOn = !$('lineRow').hidden, s2 = $('st2').value, c2 = $('co2').value;
+    if (!lineOn || !s2 || !c2 || (s2 === s1 && c2 === c1)) return `${c1}, ${s1}`;
+    return s2 === s1 ? `${c1}/${c2}, ${s1}` : `${c1}, ${s1}/${c2}, ${s2}`;
+  }
+  function syncCty(){ shortState($('st1')); shortState($('st2')); cty.value = composeCty(); update(); }
+  function showLine(on){
+    $('lineRow').hidden = !on; $('lineOn').hidden = on;
+    if (on && !$('st2').value) { $('st2').value = $('st1').value; fillCounties($('co2'), $('st2').value); }
+    syncCty();
+  }
+  // Set the pickers from saved text ("A, ST", "A/B, ST" or "A, ST/B, ST2")
+  function setFromText(t){
+    let m = t.match(/^(.+?), ([A-Z]{2})\/(.+?), ([A-Z]{2})$/), p1, p2;
+    if (m) { p1 = [m[2], m[1]]; p2 = [m[4], m[3]]; }
+    else if ((m = t.match(/^(.+?)\/(.+?), ([A-Z]{2})$/))) { p1 = [m[3], m[1]]; p2 = [m[3], m[2]]; }
+    else if ((m = t.match(/^(.+?), ([A-Z]{2})$/))) { p1 = [m[2], m[1]]; }
+    else return;
+    $('st1').value = p1[0]; fillCounties($('co1'), p1[0], p1[1]);
+    if (p2) { $('st2').value = p2[0]; fillCounties($('co2'), p2[0], p2[1]); }
+    showLine(!!p2);
+  }
+
+  // Closed picker shows just "NC"; the open list shows "NC – North Carolina".
+  function shortState(sel){ [...sel.options].forEach(o => { if (o.value) o.textContent = o.selected ? o.value : `${o.value} – ${COUNTIES[o.value][0]}`; }); }
+  function longState(sel){ [...sel.options].forEach(o => { if (o.value) o.textContent = `${o.value} – ${COUNTIES[o.value][0]}`; }); }
+  ['st1','st2'].forEach(id => {
+    const sel = $(id);
+    sel.addEventListener('focus', () => longState(sel));
+    sel.addEventListener('mousedown', () => longState(sel));
+    ['change','blur'].forEach(ev => sel.addEventListener(ev, () => shortState(sel)));
+  });
+
+  fillStates($('st1')); fillStates($('st2'));
+  $('st1').value = store.get('state', ''); fillCounties($('co1'), $('st1').value);
+  fillCounties($('co2'), '');
+  shortState($('st1'));
+  $('st1').addEventListener('change', () => { store.set('state', $('st1').value); fillCounties($('co1'), $('st1').value); syncCty(); });
+  $('st2').addEventListener('change', () => { fillCounties($('co2'), $('st2').value); syncCty(); });
+  $('co1').addEventListener('change', syncCty);
+  $('co2').addEventListener('change', syncCty);
+  $('lineOn').addEventListener('click', () => showLine(true));
+  $('lineOff').addEventListener('click', () => { showLine(false); $('co2').value = ''; syncCty(); });
+
+  // Mobiles dropdown: calls you've spotted (saved on this phone) + the common list above.
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  function renderMobiles(){
+    const mine = store.get('myMobiles', []).filter(c => !MOBILES.includes(c));
+    const dl = $('dxList');
+    dl.innerHTML = '<option value="">Mobiles</option>' +
+      (mine.length ? '<optgroup label="Added by you">' + mine.map(c => `<option>${esc(c)}</option>`).join('') + '</optgroup>' : '') +
+      '<optgroup label="Common">' + MOBILES.map(c => `<option>${c}</option>`).join('') + '</optgroup>' +
+      (mine.length ? '<option value="__manage">Edit my added calls…</option>' : '');
+    dl.hidden = false;
+  }
+  function addMyMobile(c){
+    if (MOBILES.includes(c)) return;
+    const list = store.get('myMobiles', []).filter(x => x !== c);
+    list.unshift(c); store.set('myMobiles', list.slice(0, 50)); renderMobiles();
+  }
+  function renderManage(){
+    const box = $('mgList'); box.innerHTML = '';
+    store.get('myMobiles', []).forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = c + '  ✕';
+      b.addEventListener('click', () => { store.set('myMobiles', store.get('myMobiles', []).filter(x => x !== c)); renderManage(); renderMobiles(); });
+      box.appendChild(b);
+    });
+    if (!box.children.length) box.textContent = 'No added calls.';
+  }
+  $('dxList').addEventListener('change', () => {
+    const v = $('dxList').value; $('dxList').value = '';
+    if (v === '__manage') { renderManage(); $('mgDlg').showModal(); }
+    else if (v) { dx.value = v; update(); }
+  });
+  renderMobiles();
+
+  function renderMe(){ $('meBtn').textContent = me ? me : 'Set my call'; }
+
+  function chips(el, items, onPick, onRemove){
+    el.innerHTML = '';
+    items.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = v;
+      b.addEventListener('click', () => onPick(v));
+      if (onRemove) b.addEventListener('contextmenu', e => { e.preventDefault(); onRemove(v); });
+      el.appendChild(b);
+    });
+  }
+
+  function renderRecent(){
+    chips($('dxRecent'), store.get('dxRecent', []), v => { dx.value = v; update(); },
+      v => { store.set('dxRecent', store.get('dxRecent', []).filter(x => x !== v)); renderRecent(); });
+    chips($('ctyRecent'), store.get('ctyRecent', []).slice(0, 6), v => setFromText(v),
+      v => { store.set('ctyRecent', store.get('ctyRecent', []).filter(x => x !== v)); renderRecent(); });
+  }
+
+  function renderBands(){
+    document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    const el = $('bandChips'); el.innerHTML = '';
+    BANDS[mode].forEach(([band, f]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip';
+      b.innerHTML = band + 'm <small>' + f + '</small>';
+      if (parseFloat(fq.value) === f) b.classList.add('on');
+      b.addEventListener('click', () => { fq.value = String(f); update(); });
+      el.appendChild(b);
+    });
+  }
+
+  function pushRecent(key, v, max){
+    const list = store.get(key, []).filter(x => x !== v);
+    list.unshift(v); store.set(key, list.slice(0, max));
+  }
+
+  // A call, optionally with portable prefix/suffix (W1AW/4, VE3/W1AW), or a team (AB7NK/K7SEN)
+  const FULL = /^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}$/;
+  const callOk = s => { const p = s.split('/'); return p.length <= 3 && p.some(x => FULL.test(x)) && p.every(x => /^[A-Z0-9]{1,8}$/.test(x)); };
+
+  // Accept "14056.5", "14.0565" (MHz) or "14,056.5"
+  function normFq(raw){
+    let s = String(raw).trim().replace(/,/g, '');
+    if (!s) return null;
+    let n = parseFloat(s);
+    if (!isFinite(n)) return null;
+    if (n < 60) n = n * 1000;           // typed MHz
+    if (n < 1800 || n > 54000) return null;
+    return String(Math.round(n * 100) / 100);
+  }
+
+  function normCty(raw){
+    // Tidy spacing; uppercase a trailing 2-letter state.
+    let s = raw.replace(/\s+/g, ' ').trim();
+    s = s.replace(/,\s*([a-z]{2})\b/gi, (m, st) => ', ' + st.toUpperCase());
+    // Capitalize the first letter of county words typed in lowercase (before the first comma)
+    const i = s.indexOf(',');
+    if (i > 0) s = s.slice(0, i).replace(/(^|[\s\/-])([a-z])/g, (m, p, c) => p + c.toUpperCase()) + s.slice(i);
+    return s;
+  }
+
+  // Close any "(" left open, e.g. "(POTA 1234" -> "(POTA 1234)"
+  function normNotes(raw){
+    let s = raw.replace(/\s+/g, ' ').trim();
+    const open = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length;
+    for (let i = 0; i < open; i++) s = s.trimEnd() + ')';
+    return s.replace(/\(\s+/g, '(');
+  }
+
+  function current(){
+    return {
+      call: me.trim().toUpperCase(),
+      dx: dx.value.trim().toUpperCase(),
+      fq: normFq(fq.value),
+      cty: normCty(cty.value),
+      cm: [normCty(cty.value), normNotes(notes.value)].filter(Boolean).join(' ')
+    };
+  }
+
+  function update(){
+    dx.value = dx.value.toUpperCase().replace(/\s/g, '');
+    const s = current();
+    dx.classList.toggle('bad', !!s.dx && !callOk(s.dx));
+    fq.classList.toggle('bad', !!fq.value.trim() && !s.fq);
+    const ready = !posting && s.call && callOk(s.dx) && s.fq && s.cty.length >= 2;
+    $('sendBtn').disabled = !ready;
+    $('preview').textContent = (s.dx || s.fq || s.cm)
+      ? `${s.fq || '?'}  ${s.dx || '?'}  ${s.cm || '?'}   de ${s.call || '?'}`
+      : '—';
+    if (!me) setStatus('Tap “Set my call” first.', '');
+    renderBands();
+  }
+
+  function setStatus(msg, cls){ const el = $('status'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
+
+  // Spotter call dialog
+  $('meBtn').addEventListener('click', () => { $('meIn').value = me; $('meDlg').showModal(); setTimeout(() => $('meIn').focus(), 50); });
+  $('meDlg').addEventListener('close', () => {
+    if ($('meDlg').returnValue === 'ok') {
+      const v = $('meIn').value.trim().toUpperCase();
+      if (callOk(v)) { me = v; store.set('me', me); renderMe(); setStatus('', ''); }
+      else setStatus('That doesn\'t look like a callsign.', 'err');
+    }
+    update();
+  });
+
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; store.set('mode', mode); renderBands();
+  }));
+  document.querySelectorAll('.nudge button').forEach(b => b.addEventListener('click', () => {
+    const cur = parseFloat(normFq(fq.value) || BANDS[mode][3][1]);
+    fq.value = String(Math.round((cur + parseFloat(b.dataset.d)) * 100) / 100); update();
+  }));
+  document.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.tag;
+    notes.value = (notes.value.trim() + ' ' + t).replace(/\s+/g, ' ').trimStart();
+    notes.focus(); update();
+  }));
+  [dx, fq, notes].forEach(el => el.addEventListener('input', update));
+
+  // Enter key moves to next field / sends
+  dx.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fq.focus(); } });
+  fq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('co1').focus(); } });
+  notes.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); notes.blur(); if (!$('sendBtn').disabled) $('sendBtn').click(); } });
+
+  $('sendBtn').addEventListener('click', () => {
+    const s = current();
+    $('confirmTxt').textContent = `${s.fq}  ${s.dx}  ${s.cm}   de ${s.call}`;
+    $('confirmDlg').showModal();
+  });
+
+  $('confirmDlg').addEventListener('close', () => {
+    if ($('confirmDlg').returnValue !== 'ok') return;
+    const s = current();
+    const sig = JSON.stringify(s);
+    if (lastSent && lastSent.sig === sig && Date.now() - lastSent.t < 60000) {
+      setStatus('Same spot already sent less than a minute ago — not resent.', 'err'); return;
+    }
+    postSpot(s, sig);
+  });
+
+  // Post in the background with the same fields as W6RK's own form (menu.php -> add.php?add=1).
+  // mode:'no-cors' sends a plain form POST; W6RK's reply page (and its ads) are never loaded,
+  // so a spot costs about 1 KB. We can't read the reply, but we do know whether it got out.
+  async function postSpot(s, sig){
+    if (posting) return;
+    posting = true; $('sendBtn').disabled = true;
+    setStatus('Posting…', '');
+    const body = new URLSearchParams({ redirect:'', user:'', code:'', call:s.call, fq:s.fq,
+                                       DXcall:s.dx, comments:s.cm, submit:'Add spot' });
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      if (!navigator.onLine) throw new TypeError('offline');
+      await fetch(BASE + 'add.php?add=1', { method:'POST', mode:'no-cors', body, signal:ctl.signal,
+                                            keepalive:true, credentials:'omit', referrerPolicy:'no-referrer' });
+      lastSent = { sig, t: Date.now() };
+      pushRecent('dxRecent', s.dx, 8);
+      addMyMobile(s.dx);
+      pushRecent('ctyRecent', s.cty, 12);
+      store.set('last', { dx: s.dx, fq: fq.value });
+      renderRecent();
+      setStatus(`Posted ${new Date().toISOString().slice(11,16)}Z ✓  (open “Check on W6RK” to see it listed)`, 'ok');
+    } catch (e) {
+      if (e.name === 'AbortError') {
+        // The request may have reached W6RK even though no reply came back in time.
+        lastSent = { sig, t: Date.now() };
+        setStatus('No reply after 25 s — it may or may not have posted. Check on W6RK before resending.', 'err');
+      } else {
+        setStatus('Not sent — no connection. Tap Spot it to try again.', 'err');
+      }
+    } finally {
+      clearTimeout(timer); posting = false; update();
+    }
+  }
+
+  $('nextBtn').addEventListener('click', () => { $('co1').value = ''; $('co2').value = ''; showLine(false); notes.value = ''; setStatus('', ''); syncCty(); $('co1').focus(); });
+
+  // "Check on W6RK" panel: nothing loads until it's opened, then exactly one page load per open/tap.
+  // W6RK's pages send an HTTP Refresh header (every 60 s for 10 rows) that a framed page can't
+  // block, so the page is removed after LIVE_MS, before that reload fires.
+  const LIVE_MS = 55000;
+  const frame = $('w6rk');
+  let liveTimer = null;
+  function loadView(q){
+    clearTimeout(liveTimer);
+    $('respBox').open = true;
+    frame.hidden = false;
+    $('frameNote').textContent = 'Loading…';
+    frame.src = BASE + 'results.php?nosearch=1&limit=10' + (q ? '&' + q : '');
+    liveTimer = setTimeout(() => closeView('Snapshot closed so W6RK can’t auto-reload. Tap a button to load again.'), LIVE_MS);
+  }
+  function closeView(note){
+    clearTimeout(liveTimer);
+    if (!frame.hidden) { frame.src = 'about:blank'; frame.hidden = true; }
+    $('frameNote').textContent = note || '';
+  }
+  frame.addEventListener('load', () => { if (!frame.hidden && frame.src !== 'about:blank') $('frameNote').textContent = 'Snapshot — not live.'; });
+  const viewMobile = () => { const d = dx.value.trim().toUpperCase(); return d ? 'call=' + encodeURIComponent(d) : ''; };
+  $('respBox').addEventListener('toggle', () => {
+    if ($('respBox').open) { if (frame.hidden) loadView(viewMobile()); }
+    else closeView('');
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) closeView(''); });
+  $('showMobile').addEventListener('click', () => { const q = viewMobile(); if (q) loadView(q); });
+  $('showMine').addEventListener('click', () => { if (me) loadView('spotter=' + encodeURIComponent(me)); });
+  $('showAll').addEventListener('click', () => loadView(''));
+  $('hideFrame').addEventListener('click', () => { closeView(''); $('respBox').open = false; });
+
+  // Color theme: Dark 1 (default) / Dark 2 / Auto (phone setting, dark = Dark 1) / Light / Red / Green
+  const THEME_BAR = { light:'#14213d', dark:'#000000', dark2:'#14213d', red:'#000000', green:'#000000' };
+  const darkMq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme(t){
+    const root = document.documentElement;
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    const eff = t === 'auto' ? (darkMq && darkMq.matches ? 'dark' : 'light') : t;
+    $('themeColor').setAttribute('content', THEME_BAR[eff]);
+    document.querySelectorAll('#themeBtns button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  }
+  let theme = store.get('theme', 'dark');   // Dark 1 is the default
+  applyTheme(theme);
+  if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', () => applyTheme(theme));
+  $('thBtn').addEventListener('click', () => $('thDlg').showModal());
+  $('thDlg').addEventListener('close', () => {
+    const v = $('thDlg').returnValue;
+    if (['auto','light','dark','dark2','red','green'].includes(v)) { theme = v; store.set('theme', v); applyTheme(v); }
+  });
+
+  // Restore last mobile + freq so a quick re-spot is two taps.
+  const last = store.get('last', null);
+  if (last) { dx.value = last.dx || ''; fq.value = last.fq || ''; }
+  renderMe(); renderRecent(); update();
+})();
+</script>
+</body>
+</html>
