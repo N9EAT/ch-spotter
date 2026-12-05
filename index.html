@@ -574,18 +574,58 @@
   // Post in the background with the same fields as W6RK's own form (menu.php -> add.php?add=1).
   // mode:'no-cors' sends a plain form POST; W6RK's reply page (and its ads) are never loaded,
   // so a spot costs about 1 KB. We can't read the reply, but we do know whether it got out.
+  // W6RK accepts posts from a page opened as a local file (the browser sends "Origin: null")
+  // but not from a page that names another website (e.g. github.io). So the post is made from a
+  // tiny sandboxed frame with no origin of its own, which sends exactly what a local file sends.
+  const SANDBOX_SRC = `<!DOCTYPE html><meta name="referrer" content="no-referrer"><script>
+    addEventListener('message', async e => {
+      const d = e.data || {}; if (d.kind !== 'chspot-post') return;
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), d.timeout);
+      try {
+        await fetch(d.url, { method:'POST', mode:'no-cors', credentials:'omit', referrerPolicy:'no-referrer',
+          headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, body:d.body, signal:ctl.signal });
+        parent.postMessage({ kind:'chspot-result', id:d.id, ok:true }, '*');
+      } catch (err) {
+        parent.postMessage({ kind:'chspot-result', id:d.id, ok:false, name:err.name }, '*');
+      } finally { clearTimeout(t); }
+    });
+  <\/script>`;
+  let sbFrame = null, sbReady = null, sbSeq = 0;
+  function sandbox(){
+    if (sbReady) return sbReady;
+    sbFrame = document.createElement('iframe');
+    sbFrame.setAttribute('sandbox', 'allow-scripts');     // no allow-same-origin => opaque "null" origin
+    sbFrame.style.display = 'none';
+    sbFrame.srcdoc = SANDBOX_SRC;
+    sbReady = new Promise(res => sbFrame.addEventListener('load', () => res(sbFrame), { once:true }));
+    document.body.appendChild(sbFrame);
+    return sbReady;
+  }
+  async function sandboxPost(url, body, timeout){
+    const f = await sandbox(); const id = ++sbSeq;
+    return new Promise((resolve, reject) => {
+      const guard = setTimeout(() => { cleanup(); const e = new Error('timeout'); e.name = 'AbortError'; reject(e); }, timeout + 2000);
+      function onMsg(e){
+        if (e.source !== f.contentWindow || !e.data || e.data.kind !== 'chspot-result' || e.data.id !== id) return;
+        cleanup();
+        if (e.data.ok) resolve(); else { const er = new Error('post failed'); er.name = e.data.name || 'TypeError'; reject(er); }
+      }
+      function cleanup(){ clearTimeout(guard); removeEventListener('message', onMsg); }
+      addEventListener('message', onMsg);
+      f.contentWindow.postMessage({ kind:'chspot-post', id, url, body, timeout }, '*');
+    });
+  }
+
   async function postSpot(s, sig){
     if (posting) return;
     posting = true; $('sendBtn').disabled = true;
     setStatus('Posting…', '');
     const body = new URLSearchParams({ redirect:'', user:'', code:'', call:s.call, fq:s.fq,
                                        DXcall:s.dx, comments:s.cm, submit:'Add spot' });
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 25000);
+    const timer = null;
     try {
       if (!navigator.onLine) throw new TypeError('offline');
-      await fetch(BASE + 'add.php?add=1', { method:'POST', mode:'no-cors', body, signal:ctl.signal,
-                                            keepalive:true, credentials:'omit', referrerPolicy:'no-referrer' });
+      await sandboxPost(BASE + 'add.php?add=1', body.toString(), 25000);
       lastSent = { sig, t: Date.now() };
       pushRecent('dxRecent', s.dx, 8);
       addMyMobile(s.dx);
