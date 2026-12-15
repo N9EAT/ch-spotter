@@ -110,6 +110,21 @@
   select:focus{outline:2px solid var(--accent2);border-color:transparent}
   .row.cs .st{flex:0 0 30%} .row.cs .co{flex:1;min-width:0}
   .row.cs + .row.cs{margin-top:8px}
+  .combo{position:relative;display:flex}
+  .combo input[type=text]{flex:1;min-width:0;font:18px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:12px 40px 12px 12px}
+  .combo input:disabled{opacity:.55}
+  .combo .cbtn{position:absolute;right:2px;top:2px;bottom:2px;width:38px;border:0;background:transparent;
+    color:var(--muted);font-size:15px}
+  .clist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:280px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;background:var(--card);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 10px 28px rgba(0,0,0,.4)}
+  .clist button{display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);
+    background:none;color:var(--ink);font-size:17px}
+  .clist button:last-child{border-bottom:0}
+  .clist button.hi{background:var(--chip)}
+  .clist b{color:var(--accent2)}
+  .clist .none{padding:12px 14px;color:var(--muted);font-size:15px}
   .linehdr{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
   .linehdr label{margin:0}
   .linehdr button{border:0;background:none;color:var(--muted);font-size:14px;text-decoration:underline;padding:4px}
@@ -121,6 +136,16 @@
   dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,420px);background:var(--card);color:var(--ink)}
   dialog::backdrop{background:rgba(0,0,0,.5)}
 
+  /* ---------- small phones: title + buttons on one row, subtitle on its own line ---------- */
+  @media (max-width: 480px){
+    header{display:grid;grid-template-columns:1fr auto auto;column-gap:8px;row-gap:2px;align-items:center;
+      padding-left:12px;padding-right:12px}
+    header .ttl{display:contents}
+    header h1{grid-column:1;grid-row:1;font-size:17px;line-height:1.15}
+    header .sub{grid-column:1 / -1;grid-row:2;font-size:12px;margin-top:0}
+    header .th{grid-column:2;grid-row:1} header .me{grid-column:3;grid-row:1}
+    header .me, header .th{font-size:13px;padding:7px 9px;white-space:nowrap}
+  }
   /* ---------- iPad / tablet ---------- */
   @media (min-width: 700px){
     html,body{font-size:18px}
@@ -132,6 +157,8 @@
     label{font-size:14px}
     input[type=text]{font-size:28px;padding:14px 16px}
     select{font-size:22px;padding:15px 34px 15px 14px}
+    .combo input[type=text]{font-size:22px;padding:15px 44px 15px 14px}
+    .clist button{font-size:20px;padding:14px 16px}
     .row.cs .st{flex:0 0 26%}
     .chip{font-size:17px;padding:11px 16px}
     .seg button{font-size:18px;padding:13px}
@@ -168,7 +195,7 @@
 <body>
 <header>
   <div class="ttl"><h1>County Hunter Spotter</h1><div class="sub">Post Spots to ch.w6rk.com cluster</div></div>
-  <button class="th" id="thBtn" type="button" aria-label="Color theme">◐</button>
+  <button class="th" id="thBtn" type="button" aria-label="Color theme">◐ Theme</button>
   <button class="me" id="meBtn" type="button">Set my call</button>
 </header>
 
@@ -203,14 +230,22 @@
     <label for="st1">County, State</label>
     <div class="row cs">
       <select id="st1" class="st" aria-label="State"></select>
-      <select id="co1" class="co" aria-label="County"></select>
+      <div class="combo co">
+        <input type="text" id="co1" aria-label="County" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+        <button type="button" class="cbtn" tabindex="-1" aria-label="Show all counties">▾</button>
+        <div class="clist" role="listbox" hidden></div>
+      </div>
     </div>
     <div id="lineRow" hidden>
       <div class="linehdr"><label for="st2">County line — second county</label>
         <button type="button" id="lineOff">remove</button></div>
       <div class="row cs">
         <select id="st2" class="st" aria-label="State of second county"></select>
-        <select id="co2" class="co" aria-label="Second county"></select>
+        <div class="combo co">
+          <input type="text" id="co2" aria-label="Second county" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+          <button type="button" class="cbtn" tabindex="-1" aria-label="Show all counties">▾</button>
+          <div class="clist" role="listbox" hidden></div>
+        </div>
       </div>
     </div>
     <div class="tags">
@@ -222,6 +257,7 @@
     <div class="tags">
       <button type="button" class="chip" data-tag="(POTA ">+ POTA</button>
       <button type="button" class="chip" data-tag="(KFF ">+ KFF</button>
+      <button type="button" class="chip" data-tag="(SOTA ">+ SOTA</button>
       <button type="button" class="chip" data-tag="(note freq)">+ note freq</button>
       <button type="button" class="chip" data-tag="QRT">+ QRT</button>
     </div>
@@ -329,7 +365,7 @@
     'K7SEN', 'AI5P', 'K6YEK', 'N9JS', 'K4DQP', 'W4SIG',
     'W0GXQ', 'N0KV', 'AD4EB', 'NF0N', 'KA9JAC', 'KB9YVT',
     'N7WLD', 'WA5LIE', 'KE0TT', 'NU0Q', 'WB0TEV', 'K0AP',
-    'K3IMC', 'N8MD', 'W8SP', 'K8II', 'W8OP'
+    'K3IMC', 'N8MD', 'W8SP', 'K8II', 'W8OP', 'K4YT'
   ];
 
   // USA-CA counties by state, from N9EAT's 1.25 m needed-counties list (2/14/2026) + Carson City, NV.
@@ -337,29 +373,128 @@
   const ST_CODES = Object.keys(COUNTIES).sort((a, b) => COUNTIES[a][0].localeCompare(COUNTIES[b][0]));
   const countiesOf = st => st && COUNTIES[st] ? COUNTIES[st][1].split('|') : [];
 
-  function fillStates(sel){
+  // States that border each state (land borders; AZ/CO/NM/UT also meet at Four Corners).
+  // A county line can only be with the same state or one of these. AK and HI have none.
+  const NEIGHBORS = {
+    AL:'FL GA MS TN', AK:'', AZ:'CA CO NM NV UT', AR:'LA MO MS OK TN TX', CA:'AZ NV OR',
+    CO:'AZ KS NE NM OK UT WY', CT:'MA NY RI', DE:'MD NJ PA', FL:'AL GA', GA:'AL FL NC SC TN', HI:'',
+    ID:'MT NV OR UT WA WY', IL:'IA IN KY MO WI', IN:'IL KY MI OH', IA:'IL MN MO NE SD WI',
+    KS:'CO MO NE OK', KY:'IL IN MO OH TN VA WV', LA:'AR MS TX', ME:'NH', MD:'DE PA VA WV',
+    MA:'CT NH NY RI VT', MI:'IN OH WI', MN:'IA ND SD WI', MS:'AL AR LA TN', MO:'AR IA IL KS KY NE OK TN',
+    MT:'ID ND SD WY', NE:'CO IA KS MO SD WY', NV:'AZ CA ID OR UT', NH:'MA ME VT', NJ:'DE NY PA',
+    NM:'AZ CO OK TX UT', NY:'CT MA NJ PA VT', NC:'GA SC TN VA', ND:'MN MT SD', OH:'IN KY MI PA WV',
+    OK:'AR CO KS MO NM TX', OR:'CA ID NV WA', PA:'DE MD NJ NY OH WV', RI:'CT MA', SC:'GA NC',
+    SD:'IA MN MT ND NE WY', TN:'AL AR GA KY MO MS NC VA', TX:'AR LA NM OK', UT:'AZ CO ID NM NV WY',
+    VT:'MA NH NY', VA:'KY MD NC TN WV', WA:'ID OR', WV:'KY MD OH PA VA', WI:'IA IL MI MN',
+    WY:'CO ID MT NE SD UT'
+  };
+  const lineStates = st => st ? [st, ...(NEIGHBORS[st] ? NEIGHBORS[st].split(' ') : [])] : ST_CODES;
+
+  function fillStates(sel, codes){
+    const keep = sel.value;
+    const list = (codes || ST_CODES).slice().sort((a, b) => COUNTIES[a][0].localeCompare(COUNTIES[b][0]));
     sel.innerHTML = '<option value="">State</option>' +
-      ST_CODES.map(c => `<option value="${c}">${c} – ${COUNTIES[c][0]}</option>`).join('');
-  }
-  function fillCounties(sel, st, keep){
-    const list = countiesOf(st);
-    sel.innerHTML = '<option value="">' + (st ? 'County' : '← pick state') + '</option>' +
-      list.map(n => `<option>${n.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</option>`).join('');
-    sel.disabled = !st;
+      list.map(c => `<option value="${c}">${c} – ${COUNTIES[c][0]}</option>`).join('');
     if (keep && list.includes(keep)) sel.value = keep;
   }
+
+  // ---- Typeable county field with suggestions ----
+  // Matching ignores case, periods and apostrophes, and treats "Saint"/"Ste" like "St".
+  const ckey = s => s.toLowerCase().replace(/[.']/g, '').replace(/\bsaint\b/g, 'st').replace(/\bste\b/g, 'st').replace(/\s+/g, ' ').trim();
+  const combos = {};
+  function makeCombo(id, getState){
+    const input = $(id), wrap = input.parentElement, list = wrap.querySelector('.clist'), btn = wrap.querySelector('.cbtn');
+    let shown = [], hi = 0;
+    const all = () => countiesOf(getState());
+    function resolve(){
+      const k = ckey(input.value); if (!k) return '';
+      return all().find(n => ckey(n) === k) || '';
+    }
+    function matches(q){
+      const k = ckey(q), names = all();
+      if (!k) return names;
+      const starts = [], words = [], within = [];
+      names.forEach(n => { const nk = ckey(n);
+        if (nk.startsWith(k)) starts.push(n); else if (nk.split(/[ \/-]/).some(w => w.startsWith(k))) words.push(n); else if (nk.includes(k)) within.push(n); });
+      return starts.concat(words, within);
+    }
+    function render(q){
+      shown = matches(q); hi = 0;
+      list.innerHTML = '';
+      if (!getState()) { list.hidden = true; return; }
+      if (!shown.length) { list.innerHTML = '<div class="none">No county by that name in ' + getState() + '</div>'; list.hidden = false; return; }
+      const k = ckey(q);
+      shown.forEach((n, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
+        const at = k ? ckey(n).indexOf(k) : -1;
+        if (at === 0 && k) { b.innerHTML = '<b></b>'; b.firstChild.textContent = n.slice(0, q.trim().length); b.appendChild(document.createTextNode(n.slice(q.trim().length))); }
+        else b.textContent = n;
+        if (i === 0) b.classList.add('hi');
+        // pointerdown + preventDefault keeps the keyboard/focus from jumping before the pick lands
+        b.addEventListener('pointerdown', e => e.preventDefault());
+        b.addEventListener('click', () => pick(n));
+        list.appendChild(b);
+      });
+      list.hidden = false; list.scrollTop = 0;
+    }
+    function close(){ list.hidden = true; }
+    function mark(){ input.classList.toggle('bad', !!input.value.trim() && !resolve()); }
+    function pick(n){ input.value = n; input.classList.remove('bad'); close(); input.blur(); syncCty(); }
+    function setHi(i){
+      const items = list.querySelectorAll('button'); if (!items.length) return;
+      hi = (i + items.length) % items.length;
+      items.forEach((b, j) => b.classList.toggle('hi', j === hi)); items[hi].scrollIntoView({ block:'nearest' });
+    }
+    input.addEventListener('focus', () => { input.select(); render(resolve() ? '' : input.value); });
+    input.addEventListener('input', () => { input.classList.remove('bad'); render(input.value); syncCty(); });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) render(input.value); else setHi(hi + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(hi - 1); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && shown[hi]) pick(shown[hi]); else { close(); input.blur(); } }
+      else if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        if (document.activeElement === input) return;
+        close();
+        // Accept an exact match (any case), or the only possible match
+        const exact = resolve(); const m = matches(input.value);
+        if (exact) input.value = exact; else if (input.value.trim() && m.length === 1) input.value = m[0];
+        mark(); syncCty();
+      }, 120);
+    });
+    btn.addEventListener('pointerdown', e => e.preventDefault());
+    btn.addEventListener('click', () => { if (!getState()) return; if (list.hidden) { input.focus(); render(''); } else close(); });
+    document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) close(); });
+    function refresh(keep){
+      const st = getState();
+      input.disabled = !st;
+      input.placeholder = st ? 'Type or pick county' : '← pick state';
+      if (keep !== undefined) input.value = keep;
+      if (input.value && !resolve()) input.value = '';
+      close(); input.classList.remove('bad');
+    }
+    return combos[id] = { input, resolve, refresh, close };
+  }
+
   // Build "County, ST" text. Lines: same state "A/B, ST"; two states "A, ST/B, ST2".
   function composeCty(){
-    const s1 = $('st1').value, c1 = $('co1').value;
+    const s1 = $('st1').value, c1 = combos.co1.resolve();
     if (!s1 || !c1) return '';
-    const lineOn = !$('lineRow').hidden, s2 = $('st2').value, c2 = $('co2').value;
+    const lineOn = !$('lineRow').hidden, s2 = $('st2').value, c2 = combos.co2.resolve();
     if (!lineOn || !s2 || !c2 || (s2 === s1 && c2 === c1)) return `${c1}, ${s1}`;
     return s2 === s1 ? `${c1}/${c2}, ${s1}` : `${c1}, ${s1}/${c2}, ${s2}`;
   }
   function syncCty(){ shortState($('st1')); shortState($('st2')); cty.value = composeCty(); update(); }
+  // Second-state list = first state + its neighbors
+  function refreshLineStates(){
+    const allowed = lineStates($('st1').value);
+    fillStates($('st2'), allowed);
+    if (!allowed.includes($('st2').value)) { $('st2').value = $('st1').value; combos.co2.refresh(''); }
+  }
   function showLine(on){
     $('lineRow').hidden = !on; $('lineOn').hidden = on;
-    if (on && !$('st2').value) { $('st2').value = $('st1').value; fillCounties($('co2'), $('st2').value); }
+    if (on) { refreshLineStates(); if (!$('st2').value) { $('st2').value = $('st1').value; combos.co2.refresh(''); } }
     syncCty();
   }
   // Set the pickers from saved text ("A, ST", "A/B, ST" or "A, ST/B, ST2")
@@ -369,8 +504,8 @@
     else if ((m = t.match(/^(.+?)\/(.+?), ([A-Z]{2})$/))) { p1 = [m[3], m[1]]; p2 = [m[3], m[2]]; }
     else if ((m = t.match(/^(.+?), ([A-Z]{2})$/))) { p1 = [m[2], m[1]]; }
     else return;
-    $('st1').value = p1[0]; fillCounties($('co1'), p1[0], p1[1]);
-    if (p2) { $('st2').value = p2[0]; fillCounties($('co2'), p2[0], p2[1]); }
+    $('st1').value = p1[0]; combos.co1.refresh(p1[1]); refreshLineStates();
+    if (p2) { $('st2').value = p2[0]; combos.co2.refresh(p2[1]); }
     showLine(!!p2);
   }
 
@@ -384,25 +519,51 @@
     ['change','blur'].forEach(ev => sel.addEventListener(ev, () => shortState(sel)));
   });
 
-  fillStates($('st1')); fillStates($('st2'));
-  $('st1').value = store.get('state', ''); fillCounties($('co1'), $('st1').value);
-  fillCounties($('co2'), '');
+  makeCombo('co1', () => $('st1').value);
+  makeCombo('co2', () => $('st2').value);
+  fillStates($('st1'));
+  $('st1').value = store.get('state', '');
+  combos.co1.refresh(''); refreshLineStates(); combos.co2.refresh('');
   shortState($('st1'));
-  $('st1').addEventListener('change', () => { store.set('state', $('st1').value); fillCounties($('co1'), $('st1').value); syncCty(); });
-  $('st2').addEventListener('change', () => { fillCounties($('co2'), $('st2').value); syncCty(); });
-  $('co1').addEventListener('change', syncCty);
-  $('co2').addEventListener('change', syncCty);
+  $('st1').addEventListener('change', () => {
+    store.set('state', $('st1').value); combos.co1.refresh(''); refreshLineStates(); syncCty();
+  });
+  $('st2').addEventListener('change', () => { combos.co2.refresh(''); syncCty(); });
   $('lineOn').addEventListener('click', () => showLine(true));
-  $('lineOff').addEventListener('click', () => { showLine(false); $('co2').value = ''; syncCty(); });
+  $('lineOff').addEventListener('click', () => { showLine(false); combos.co2.refresh(''); syncCty(); });
 
   // Mobiles dropdown: calls you've spotted (saved on this phone) + the common list above.
   const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  // Common list in a fresh random order each time the page loads (so no one is always on top).
+  // A team call and its members stay together as one block: AB7NK, AB7NK/K7SEN, K7SEN.
+  function mobileGroups(list){
+    const groupOf = new Map(), groups = [];
+    list.filter(c => c.includes('/')).forEach(team => {
+      const parts = team.split('/').filter(x => list.includes(x));
+      const g = [];
+      if (parts[0]) g.push(parts[0]);
+      g.push(team);
+      parts.slice(1).forEach(x => g.push(x));
+      // merge with a group already holding one of these calls (e.g. a call in two teams)
+      const existing = g.map(c => groupOf.get(c)).find(Boolean);
+      const target = existing || (groups.push([]), groups[groups.length - 1]);
+      g.forEach(c => { if (!target.includes(c)) target.push(c); groupOf.set(c, target); });
+    });
+    list.forEach(c => { if (!groupOf.has(c)) { const g = [c]; groups.push(g); groupOf.set(c, g); } });
+    return groups;
+  }
+  const MOBILE_GROUPS = mobileGroups(MOBILES);
+  for (let i = MOBILE_GROUPS.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [MOBILE_GROUPS[i], MOBILE_GROUPS[j]] = [MOBILE_GROUPS[j], MOBILE_GROUPS[i]];
+  }
+  const MOBILES_SHUFFLED = MOBILE_GROUPS.flat();
   function renderMobiles(){
     const mine = store.get('myMobiles', []).filter(c => !MOBILES.includes(c));
     const dl = $('dxList');
     dl.innerHTML = '<option value="">Mobiles</option>' +
       (mine.length ? '<optgroup label="Added by you">' + mine.map(c => `<option>${esc(c)}</option>`).join('') + '</optgroup>' : '') +
-      '<optgroup label="Common">' + MOBILES.map(c => `<option>${c}</option>`).join('') + '</optgroup>' +
+      '<optgroup label="Common">' + MOBILES_SHUFFLED.map(c => `<option>${c}</option>`).join('') + '</optgroup>' +
       (mine.length ? '<option value="__manage">Edit my added calls…</option>' : '');
     dl.hidden = false;
   }
@@ -648,7 +809,7 @@
     }
   }
 
-  $('nextBtn').addEventListener('click', () => { $('co1').value = ''; $('co2').value = ''; showLine(false); notes.value = ''; setStatus('', ''); syncCty(); $('co1').focus(); });
+  $('nextBtn').addEventListener('click', () => { combos.co1.refresh(''); combos.co2.refresh(''); showLine(false); notes.value = ''; setStatus('', ''); syncCty(); if (!$('co1').disabled) $('co1').focus(); });
 
   // "Check on W6RK" panel: nothing loads until it's opened, then exactly one page load per open/tap.
   // W6RK's pages send an HTTP Refresh header (every 60 s for 10 rows) that a framed page can't
