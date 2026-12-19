@@ -157,6 +157,19 @@
   details summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:14px}
   .x{float:right;font-size:12px;color:var(--muted);background:none;border:0;text-decoration:underline}
   dialog{border:0;border-radius:16px;padding:18px;width:min(92vw,420px);background:var(--card);color:var(--ink)}
+  #meDlg{overflow:visible}
+  #meDlg .welcome{display:none}
+  #meDlg.first .welcome{display:block}
+  #meDlg h2{margin:0 0 6px;font-size:21px}
+  #meDlg .welcome p{margin:0 0 14px;font-size:15px;color:var(--muted);line-height:1.4}
+  .combo.mec input[type=text]{font:24px ui-monospace,Menlo,monospace;padding:12px 56px 12px 12px;text-transform:uppercase}
+  .combo.mec input::placeholder{text-transform:none}
+  .combo.mec{flex-wrap:wrap}
+  .combo.mec .clist{position:static;flex-basis:100%;margin-top:6px;max-height:200px;box-shadow:none}
+  .combo.mec .cbtn{bottom:auto;height:calc(100% - 4px);max-height:52px}
+  .meNote{margin:12px 2px 0;font-size:13px;color:var(--muted);line-height:1.4}
+  .meNote b{color:var(--ink)}
+  .meErr{margin-top:8px;font-size:14px;color:var(--err);font-weight:600}
   dialog::backdrop{background:rgba(0,0,0,.5)}
 
   /* ---------- small phones: title + buttons on one row, subtitle on its own line ---------- */
@@ -328,10 +341,21 @@
 
 <dialog id="meDlg">
   <form method="dialog">
-    <label for="meIn">Your call (spotter)</label>
-    <input type="text" id="meIn" autocapitalize="characters" autocomplete="off" spellcheck="false">
+    <div class="welcome">
+      <h2>Welcome! 👋</h2>
+      <p>Enter your call sign to get started. Every spot you post is sent under this call, and it stays saved on this device.</p>
+    </div>
+    <label for="meIn" id="meLbl">Your call sign</label>
+    <div class="combo mec">
+      <input type="text" id="meIn" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"
+        placeholder="Type or pick" enterkeyhint="done">
+      <button type="button" class="cbtn" tabindex="-1" aria-label="Show call list"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="clist" role="listbox" hidden></div>
+    </div>
+    <div class="meErr" id="meErr" hidden></div>
+    <p class="meNote">You can change your call any time with the <b>call button at the top right</b> of the page.</p>
     <div class="row" style="margin-top:12px">
-      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn ghost" value="cancel" id="meCancel">Cancel</button>
       <button class="btn primary" value="ok" id="meOk">Save</button>
     </div>
   </form>
@@ -400,7 +424,7 @@
     'K7SEN', 'AI5P', 'K6YEK', 'N9JS', 'K4DQP', 'W4SIG',
     'W0GXQ', 'N0KV', 'AD4EB', 'NF0N', 'KA9JAC', 'KB9YVT',
     'N7WLD', 'WA5LIE', 'KE0TT', 'NU0Q', 'WB0TEV', 'K0AP',
-    'K3IMC', 'N8MD', 'W8SP', 'K8II', 'W8OP', 'K4YT', 'N8HAM', 'N5MLP'
+    'K3IMC', 'N8MD', 'W8SP', 'K8II', 'W8OP', 'K4YT', 'N8HAM', 'N5MLP', 'NA8W'
   ];
 
   // USA-CA counties by state, from N9EAT's 1.25 m needed-counties list (2/14/2026) + Carson City, NV.
@@ -796,12 +820,92 @@
   function setStatus(msg, cls){ const el = $('status'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
 
   // Spotter call dialog
-  $('meBtn').addEventListener('click', () => { $('meIn').value = me; $('meDlg').showModal(); setTimeout(() => $('meIn').focus(), 50); });
+  // ---- Your call (spotter) dialog: welcome on first visit, typeable with a pick list ----
+  // The list holds calls used as spotter on this device, then the mobiles list (alphabetical).
+  const meIn = $('meIn'), meWrap = meIn.parentElement, meList = meWrap.querySelector('.clist');
+  let meShown = [], meHi = -1;
+  function meRender(q){
+    const k = (q || '').trim().toUpperCase().replace(/\s/g, '');
+    const mine = store.get('myCalls', []);
+    const others = MOBILES.filter(c => !mine.includes(c)).sort();
+    const filt = arr => !k ? arr : arr.filter(c => c.startsWith(k) || c.split('/').some(x => x.startsWith(k)))
+                                      .concat(arr.filter(c => !c.startsWith(k) && !c.split('/').some(x => x.startsWith(k)) && c.includes(k)));
+    meList.innerHTML = ''; meShown = []; meHi = -1;
+    const section = (title, arr) => {
+      if (!arr.length) return;
+      const s = document.createElement('div'); s.className = 'sec'; s.textContent = title; meList.appendChild(s);
+      arr.forEach(c => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'mono';
+        if (k && c.startsWith(k)) { b.innerHTML = '<b></b>'; b.firstChild.textContent = c.slice(0, k.length); b.appendChild(document.createTextNode(c.slice(k.length))); }
+        else b.textContent = c;
+        b.addEventListener('pointerdown', e => e.preventDefault());
+        b.addEventListener('click', () => { meIn.value = c; meClose(); $('meErr').hidden = true; });
+        meList.appendChild(b); meShown.push(c);
+      });
+    };
+    section('Used on this device', filt(mine));
+    section('Mobiles list', filt(others));
+    if (!meShown.length) {
+      const n = document.createElement('div'); n.className = 'none';
+      n.textContent = callOk(k) ? `${k} — tap Save to use it.` : 'Type your call sign.';
+      meList.appendChild(n);
+    }
+    meList.hidden = false; meList.scrollTop = 0;
+  }
+  function meClose(){ meList.hidden = true; }
+  function meSetHi(i){
+    const items = [...meList.querySelectorAll('button.mono')]; if (!items.length) return;
+    meHi = (i + items.length) % items.length;
+    items.forEach((b, j) => b.classList.toggle('hi', j === meHi)); items[meHi].scrollIntoView({ block:'nearest' });
+  }
+  let meQuietFocus = false;
+  meIn.addEventListener('focus', () => { if (meQuietFocus) { meQuietFocus = false; return; } meRender(''); });
+  meIn.addEventListener('input', () => { $('meErr').hidden = true; meRender(meIn.value); });
+  meIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== meIn) meClose(); }, 120));
+  meIn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (meList.hidden) meRender(meIn.value); else meSetHi(meHi + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); meSetHi(meHi - 1); }
+    else if (e.key === 'Escape' && !meList.hidden) { e.preventDefault(); meClose(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!meList.hidden && meHi >= 0) { meIn.value = meShown[meHi]; meClose(); }
+      else $('meOk').click();
+    }
+  });
+  const meBtnArrow = meWrap.querySelector('.cbtn');
+  meBtnArrow.addEventListener('pointerdown', e => e.preventDefault());
+  meBtnArrow.addEventListener('click', () => { if (meList.hidden) { meIn.focus(); meRender(''); } else meClose(); });
+  // (the list closes when the call box loses focus, after the tap lands, so buttons don't jump mid-tap)
+
+  function openMe(first){
+    const d = $('meDlg');
+    d.classList.toggle('first', !!first);
+    $('meCancel').textContent = first ? 'Later' : 'Cancel';
+    meIn.value = me; $('meErr').hidden = true; meClose();
+    d.showModal();
+    // On the welcome screen let people read first; when changing the call, jump straight in
+    if (!first) setTimeout(() => meIn.focus(), 50); else $('meOk').focus();
+  }
+  // Validate before the dialog closes, so a bad call can be fixed in place
+  $('meOk').addEventListener('click', e => {
+    const v = meIn.value.trim().toUpperCase();
+    if (!callOk(v)) {
+      e.preventDefault();
+      $('meErr').textContent = v ? `“${v}” doesn’t look like a call sign.` : 'Enter your call sign, or tap Later.';
+      if (!$('meDlg').classList.contains('first')) $('meErr').textContent = v ? `“${v}” doesn’t look like a call sign.` : 'Enter your call sign.';
+      $('meErr').hidden = false; meClose(); meQuietFocus = true; meIn.focus();
+    }
+  });
+  $('meBtn').addEventListener('click', () => openMe(false));
   $('meDlg').addEventListener('close', () => {
+    meClose();
     if ($('meDlg').returnValue === 'ok') {
-      const v = $('meIn').value.trim().toUpperCase();
-      if (callOk(v)) { me = v; store.set('me', me); renderMe(); setStatus('', ''); if (selfOn) applySelf(); }
-      else setStatus('That doesn\'t look like a callsign.', 'err');
+      const v = meIn.value.trim().toUpperCase();
+      if (callOk(v)) {
+        me = v; store.set('me', me);
+        const used = store.get('myCalls', []).filter(x => x !== v); used.unshift(v); store.set('myCalls', used.slice(0, 10));
+        renderMe(); setStatus('', ''); if (selfOn) applySelf();
+      }
     }
     update();
   });
@@ -980,6 +1084,7 @@
   const last = store.get('last', null);
   if (last) { dx.value = last.dx || ''; fq.value = last.fq || ''; }
   renderMe(); renderRecent(); applySelf();
+  if (!me) openMe(true);
 })();
 </script>
 </body>
